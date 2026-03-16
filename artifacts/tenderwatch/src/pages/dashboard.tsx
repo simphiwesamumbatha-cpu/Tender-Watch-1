@@ -99,7 +99,7 @@ export default function Dashboard() {
     }));
   };
 
-  const hasActiveFilters = Boolean(filters.status || filters.issuingAuthority || filters.dateFrom || filters.dateTo);
+  const hasActiveFilters = Boolean(filters.status || filters.issuingAuthority || filters.keyword || filters.dateFrom || filters.dateTo);
 
   const clearFilters = () => {
     setFilters(f => ({
@@ -107,6 +107,7 @@ export default function Dashboard() {
       status: undefined,
       search: undefined,
       issuingAuthority: undefined,
+      keyword: undefined,
       dateFrom: undefined,
       dateTo: undefined,
       page: 1,
@@ -139,25 +140,33 @@ export default function Dashboard() {
   const columns = [
     {
       accessorKey: "tenderNumber",
-      header: () => <SortHeader label="Tender No" field="title" currentSort={filters.sortBy} currentOrder={filters.sortOrder} onSort={handleSort} />,
+      header: "Tender No",
       cell: (info: { getValue: () => string }) => <span className="font-mono text-xs text-muted-foreground">{info.getValue()}</span>
     },
     {
       accessorKey: "title",
-      header: () => <SortHeader label="Title & Details" field="title" currentSort={filters.sortBy} currentOrder={filters.sortOrder} onSort={handleSort} />,
+      header: () => <SortHeader label="Title" field="title" currentSort={filters.sortBy} currentOrder={filters.sortOrder} onSort={handleSort} />,
       cell: (info: { getValue: () => string; row: { original: Tender } }) => {
         const row = info.row.original;
         return (
-          <div className="max-w-[400px]">
+          <div className="max-w-[350px]">
             <div className="font-medium text-foreground truncate" title={row.title}>
               <HighlightedText text={row.title} keywords={row.keywordsMatched} />
-            </div>
-            <div className="text-xs text-muted-foreground mt-1 truncate">
-              {row.issuingAuthority}
             </div>
           </div>
         );
       }
+    },
+    {
+      accessorKey: "issuingAuthority",
+      header: () => <SortHeader label="Issuing Authority" field="issuing_authority" currentSort={filters.sortBy} currentOrder={filters.sortOrder} onSort={handleSort} />,
+      cell: (info: { getValue: () => string }) => (
+        <div className="max-w-[200px]">
+          <span className="text-sm text-muted-foreground truncate block" title={info.getValue()}>
+            {info.getValue()}
+          </span>
+        </div>
+      )
     },
     {
       accessorKey: "publishedAt",
@@ -347,7 +356,7 @@ export default function Dashboard() {
           </div>
 
           {showFilters && (
-            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3 pt-2 border-t border-white/5">
+            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3 pt-2 border-t border-white/5 flex-wrap">
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">Issuing Authority</label>
                 <Input 
@@ -355,6 +364,15 @@ export default function Dashboard() {
                   className="w-full sm:w-56 h-9 text-sm"
                   value={filters.issuingAuthority || ""}
                   onChange={e => setFilters(f => ({ ...f, issuingAuthority: e.target.value || undefined, page: 1 }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Keyword</label>
+                <Input 
+                  placeholder="e.g. stage, lighting..." 
+                  className="w-full sm:w-44 h-9 text-sm"
+                  value={filters.keyword || ""}
+                  onChange={e => setFilters(f => ({ ...f, keyword: e.target.value || undefined, page: 1 }))}
                 />
               </div>
               <div className="space-y-1">

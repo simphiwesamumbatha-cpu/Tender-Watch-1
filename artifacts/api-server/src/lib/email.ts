@@ -135,7 +135,23 @@ export async function sendDailyDigest(): Promise<void> {
       html,
     });
     console.log(`Daily digest sent: ${activeTenders.length} tenders`);
+
+    for (const t of activeTenders) {
+      await db.insert(alertLogTable).values({
+        tenderId: t.id,
+        channel: "email_digest",
+        deliveryStatus: "sent",
+      });
+    }
   } catch (err) {
     console.error("Daily digest email failed:", err);
+
+    for (const t of activeTenders) {
+      await db.insert(alertLogTable).values({
+        tenderId: t.id,
+        channel: "email_digest",
+        deliveryStatus: "failed",
+      });
+    }
   }
 }

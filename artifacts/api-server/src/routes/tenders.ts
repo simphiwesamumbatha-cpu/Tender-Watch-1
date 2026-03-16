@@ -18,6 +18,7 @@ function buildWhereClause(filters: {
   status?: string;
   search?: string;
   issuingAuthority?: string;
+  keyword?: string;
   dateFrom?: string | Date;
   dateTo?: string | Date;
 }): SQL | undefined {
@@ -37,6 +38,9 @@ function buildWhereClause(filters: {
   }
   if (filters.issuingAuthority) {
     conditions.push(ilike(tendersTable.issuingAuthority, `%${filters.issuingAuthority}%`));
+  }
+  if (filters.keyword) {
+    conditions.push(sql`${filters.keyword} = ANY(${tendersTable.keywordsMatched})`);
   }
   if (filters.dateFrom) {
     const fromDate = typeof filters.dateFrom === "string" ? new Date(filters.dateFrom) : filters.dateFrom;
@@ -69,9 +73,9 @@ router.get("/tenders", async (req, res): Promise<void> => {
     return;
   }
 
-  const { status, search, issuingAuthority, dateFrom, dateTo, sortBy, sortOrder, page, limit } = parsed.data;
+  const { status, search, issuingAuthority, keyword, dateFrom, dateTo, sortBy, sortOrder, page, limit } = parsed.data;
 
-  const whereClause = buildWhereClause({ status, search, issuingAuthority, dateFrom, dateTo });
+  const whereClause = buildWhereClause({ status, search, issuingAuthority, keyword, dateFrom, dateTo });
   const sortColumn = sortColumns[sortBy || "published_at"] || tendersTable.publishedAt;
   const orderFn = sortOrder === "asc" ? asc : desc;
   const offset = ((page || 1) - 1) * (limit || 50);
@@ -141,8 +145,8 @@ router.get("/tenders/export", async (req, res): Promise<void> => {
     return;
   }
 
-  const { status, search, issuingAuthority, dateFrom, dateTo } = parsed.data;
-  const whereClause = buildWhereClause({ status, search, issuingAuthority, dateFrom, dateTo });
+  const { status, search, issuingAuthority, keyword, dateFrom, dateTo } = parsed.data;
+  const whereClause = buildWhereClause({ status, search, issuingAuthority, keyword, dateFrom, dateTo });
 
   const tenders = await db
     .select()

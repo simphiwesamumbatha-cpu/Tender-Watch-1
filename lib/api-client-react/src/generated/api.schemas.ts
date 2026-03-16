@@ -85,6 +85,10 @@ export type ListTendersParams = {
    */
   issuingAuthority?: string;
   /**
+   * Filter by matched keyword
+   */
+  keyword?: string;
+  /**
    * Filter tenders published from this date (YYYY-MM-DD)
    */
   dateFrom?: string;
@@ -128,6 +132,7 @@ export type ExportTendersParams = {
   status?: TenderStatus;
   search?: string;
   issuingAuthority?: string;
+  keyword?: string;
   dateFrom?: string;
   dateTo?: string;
 };

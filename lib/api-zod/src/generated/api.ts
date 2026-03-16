@@ -46,6 +46,7 @@ export const ListTendersQueryParams = zod.object({
     .string()
     .optional()
     .describe("Filter by issuing authority"),
+  keyword: zod.coerce.string().optional().describe("Filter by matched keyword"),
   dateFrom: zod.coerce
     .string()
     .optional()
@@ -223,6 +224,7 @@ export const ExportTendersQueryParams = zod.object({
     .optional(),
   search: zod.coerce.string().optional(),
   issuingAuthority: zod.coerce.string().optional(),
+  keyword: zod.coerce.string().optional(),
   dateFrom: zod.coerce.string().optional(),
   dateTo: zod.coerce.string().optional(),
 });

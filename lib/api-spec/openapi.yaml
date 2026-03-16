@@ -51,6 +51,11 @@ paths:
           schema:
             type: string
           description: Filter by issuing authority
+        - name: keyword
+          in: query
+          schema:
+            type: string
+          description: Filter by matched keyword
         - name: dateFrom
           in: query
           schema:
@@ -221,6 +226,10 @@ paths:
           schema:
             type: string
         - name: issuingAuthority
+          in: query
+          schema:
+            type: string
+        - name: keyword
           in: query
           schema:
             type: string

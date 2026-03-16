@@ -11,6 +11,7 @@ export type ExportTendersParams = {
   status?: TenderStatus;
   search?: string;
   issuingAuthority?: string;
+  keyword?: string;
   dateFrom?: string;
   dateTo?: string;
 };
