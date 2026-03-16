@@ -1,5 +1,5 @@
 import { db, tendersTable, keywordSetsTable } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { sendNewTenderAlert } from "./email";
 
 const OCDS_BASE_URL = "https://ocds-api.etenders.gov.za";
@@ -78,7 +78,7 @@ async function processRelease(
     ? new Date(tender.tenderPeriod.endDate)
     : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
-  const [result] = await db
+  const insertResult = await db
     .insert(tendersTable)
     .values({
       tenderNumber,
@@ -91,41 +91,32 @@ async function processRelease(
       keywordsMatched: matched,
       status: "new",
     })
-    .onConflictDoUpdate({
-      target: tendersTable.tenderNumber,
-      set: {
-        title,
-        issuingAuthority,
-        sourceUrl,
-        publishedAt,
-        closingAt,
-        rawJson: release,
-        keywordsMatched: matched,
-      },
-    })
-    .returning({
-      id: tendersTable.id,
-      createdAt: tendersTable.createdAt,
-      updatedAt: tendersTable.updatedAt,
-    });
+    .onConflictDoNothing({ target: tendersTable.tenderNumber })
+    .returning();
 
-  const isNew = result.createdAt.getTime() === result.updatedAt.getTime();
-
-  if (isNew) {
-    const [fullTender] = await db
-      .select()
-      .from(tendersTable)
-      .where(eq(tendersTable.id, result.id))
-      .limit(1);
-
+  if (insertResult.length > 0) {
     try {
-      await sendNewTenderAlert(fullTender);
+      await sendNewTenderAlert(insertResult[0]);
     } catch (emailErr) {
       console.error("Failed to send alert email:", emailErr);
     }
+    return { isNew: true, isUpdated: false };
   }
 
-  return { isNew, isUpdated: !isNew };
+  await db
+    .update(tendersTable)
+    .set({
+      title,
+      issuingAuthority,
+      sourceUrl,
+      publishedAt,
+      closingAt,
+      rawJson: release,
+      keywordsMatched: matched,
+    })
+    .where(eq(tendersTable.tenderNumber, tenderNumber));
+
+  return { isNew: false, isUpdated: true };
 }
 
 async function fetchPage(url: string): Promise<OcdsApiResponse | null> {

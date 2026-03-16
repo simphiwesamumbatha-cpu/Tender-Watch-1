@@ -13,14 +13,16 @@ export function startCronJobs(): void {
     }
   });
 
-  cron.schedule("0 5 * * *", async () => {
-    console.log("[CRON] Sending daily digest (07:00 SAST / 05:00 UTC)...");
+  cron.schedule("0 7 * * *", async () => {
+    console.log("[CRON] Sending daily digest (07:00 SAST)...");
     try {
       await sendDailyDigest();
       console.log("[CRON] Daily digest sent");
     } catch (err) {
       console.error("[CRON] Daily digest failed:", err);
     }
+  }, {
+    timezone: "Africa/Johannesburg",
   });
 
   console.log("[CRON] Scheduled: tender poll every 6 hours, daily digest at 07:00 SAST");
