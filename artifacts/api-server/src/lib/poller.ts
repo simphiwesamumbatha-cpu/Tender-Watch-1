@@ -1,5 +1,5 @@
 import { db, tendersTable, keywordSetsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { sendNewTenderAlert } from "./email";
 
 const OCDS_BASE_URL = "https://ocds-api.etenders.gov.za";
@@ -78,29 +78,7 @@ async function processRelease(
     ? new Date(tender.tenderPeriod.endDate)
     : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
-  const existing = await db
-    .select()
-    .from(tendersTable)
-    .where(eq(tendersTable.tenderNumber, tenderNumber))
-    .limit(1);
-
-  if (existing.length > 0) {
-    await db
-      .update(tendersTable)
-      .set({
-        title,
-        issuingAuthority,
-        sourceUrl,
-        publishedAt,
-        closingAt,
-        rawJson: release,
-        keywordsMatched: matched,
-      })
-      .where(eq(tendersTable.tenderNumber, tenderNumber));
-    return { isNew: false, isUpdated: true };
-  }
-
-  const [inserted] = await db
+  const [result] = await db
     .insert(tendersTable)
     .values({
       tenderNumber,
@@ -113,15 +91,41 @@ async function processRelease(
       keywordsMatched: matched,
       status: "new",
     })
-    .returning();
+    .onConflictDoUpdate({
+      target: tendersTable.tenderNumber,
+      set: {
+        title,
+        issuingAuthority,
+        sourceUrl,
+        publishedAt,
+        closingAt,
+        rawJson: release,
+        keywordsMatched: matched,
+      },
+    })
+    .returning({
+      id: tendersTable.id,
+      createdAt: tendersTable.createdAt,
+      updatedAt: tendersTable.updatedAt,
+    });
 
-  try {
-    await sendNewTenderAlert(inserted);
-  } catch (emailErr) {
-    console.error("Failed to send alert email:", emailErr);
+  const isNew = result.createdAt.getTime() === result.updatedAt.getTime();
+
+  if (isNew) {
+    const [fullTender] = await db
+      .select()
+      .from(tendersTable)
+      .where(eq(tendersTable.id, result.id))
+      .limit(1);
+
+    try {
+      await sendNewTenderAlert(fullTender);
+    } catch (emailErr) {
+      console.error("Failed to send alert email:", emailErr);
+    }
   }
 
-  return { isNew: true, isUpdated: false };
+  return { isNew, isUpdated: !isNew };
 }
 
 async function fetchPage(url: string): Promise<OcdsApiResponse | null> {

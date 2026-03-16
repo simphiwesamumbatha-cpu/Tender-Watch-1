@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Plus, Trash2, CheckCircle2, Tags, X } from "lucide-react";
+import { Plus, Trash2, CheckCircle2, Tags, X, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { useKeywords, useCreateKeyword, useUpdateKeyword, useDeleteKeyword } from "@/hooks/use-keywords";
+import { usePollTenders } from "@/hooks/use-tenders";
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Badge } from "@/components/ui/core";
 import { cn } from "@/lib/utils";
 
@@ -151,13 +152,21 @@ export default function Settings() {
     deleteKeywordSet({ id });
   };
 
+  const { mutate: triggerPoll, isPending: isPolling } = usePollTenders();
+
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500 pt-4">
-      <div className="mb-8">
-        <h1 className="text-3xl font-display font-bold text-foreground">Keyword Configuration</h1>
-        <p className="text-muted-foreground mt-2">
-          Manage the keywords TenderWatch uses to filter government tenders. Click the X on any keyword to remove it, or use the input field below each set to add new ones.
-        </p>
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-foreground">Keyword Configuration</h1>
+          <p className="text-muted-foreground mt-2">
+            Manage the keywords TenderWatch uses to filter government tenders. Click the X on any keyword to remove it, or use the input field below each set to add new ones.
+          </p>
+        </div>
+        <Button onClick={() => triggerPoll()} disabled={isPolling} className="shrink-0">
+          <RefreshCw className={cn("w-4 h-4 mr-2", isPolling && "animate-spin")} />
+          {isPolling ? "Polling..." : "Poll Now"}
+        </Button>
       </div>
 
       <div className="space-y-6">

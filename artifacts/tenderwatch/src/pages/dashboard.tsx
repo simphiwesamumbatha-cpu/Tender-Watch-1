@@ -180,11 +180,15 @@ export default function Dashboard() {
         const val = info.getValue();
         const soon = isClosingSoon(val);
         return (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-1">
             <span className={cn("text-sm", soon ? "text-destructive font-bold" : "")}>
               {formatDate(val)}
             </span>
-            {soon && <AlertCircle className="w-4 h-4 text-destructive" />}
+            {soon && (
+              <Badge className="bg-destructive/20 text-destructive border border-destructive/30 text-[10px] px-1.5 py-0 w-fit gap-1">
+                <AlertCircle className="w-3 h-3" /> Urgent
+              </Badge>
+            )}
           </div>
         );
       }
