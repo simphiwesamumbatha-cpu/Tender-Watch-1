@@ -11,12 +11,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 export function useTenders(params?: ListTendersParams) {
-  return useListTenders(params, {
-    query: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      refetchOnWindowFocus: false,
-    }
-  });
+  return useListTenders(params);
 }
 
 export function useUpdateTender() {

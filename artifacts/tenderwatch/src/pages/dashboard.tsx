@@ -13,7 +13,12 @@ import {
   FileText, 
   AlertCircle, 
   CheckCircle2, 
-  Calendar 
+  Calendar,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Filter,
+  X,
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -22,11 +27,9 @@ import { Card, CardContent, Input, Button, Badge } from "@/components/ui/core";
 import { formatDate, isClosingSoon, cn } from "@/lib/utils";
 import type { Tender, TenderStatus, ListTendersParams } from "@workspace/api-client-react";
 
-// Helper component for highlighting text
 function HighlightedText({ text, keywords }: { text: string; keywords: string[] }) {
   if (!keywords || keywords.length === 0 || !text) return <span>{text}</span>;
   
-  // Create regex to split text by keywords
   const escapedKeywords = keywords.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const regex = new RegExp(`(${escapedKeywords.join('|')})`, 'gi');
   const parts = text.split(regex);
@@ -44,6 +47,31 @@ function HighlightedText({ text, keywords }: { text: string; keywords: string[] 
   );
 }
 
+type SortField = "published_at" | "closing_at" | "title" | "issuing_authority" | "status";
+
+function SortHeader({ label, field, currentSort, currentOrder, onSort }: {
+  label: string;
+  field: SortField;
+  currentSort?: string;
+  currentOrder?: string;
+  onSort: (field: SortField) => void;
+}) {
+  const isActive = currentSort === field;
+  return (
+    <button
+      onClick={() => onSort(field)}
+      className="flex items-center gap-1 hover:text-foreground transition-colors group"
+    >
+      {label}
+      {isActive ? (
+        currentOrder === "asc" ? <ArrowUp className="w-3 h-3 text-primary" /> : <ArrowDown className="w-3 h-3 text-primary" />
+      ) : (
+        <ArrowUpDown className="w-3 h-3 opacity-0 group-hover:opacity-50 transition-opacity" />
+      )}
+    </button>
+  );
+}
+
 export default function Dashboard() {
   const [filters, setFilters] = useState<ListTendersParams>({
     page: 1,
@@ -51,6 +79,7 @@ export default function Dashboard() {
     sortBy: "published_at",
     sortOrder: "desc"
   });
+  const [showFilters, setShowFilters] = useState(false);
 
   const { data: tendersData, isLoading, isError } = useTenders(filters);
   const { mutate: updateStatus, isPending: isUpdating } = useUpdateTender();
@@ -61,9 +90,31 @@ export default function Dashboard() {
     updateStatus({ id, data: { status: newStatus as TenderStatus } });
   };
 
+  const handleSort = (field: SortField) => {
+    setFilters(f => ({
+      ...f,
+      sortBy: field,
+      sortOrder: f.sortBy === field && f.sortOrder === "desc" ? "asc" : "desc",
+      page: 1,
+    }));
+  };
+
+  const hasActiveFilters = Boolean(filters.status || filters.issuingAuthority || filters.dateFrom || filters.dateTo);
+
+  const clearFilters = () => {
+    setFilters(f => ({
+      ...f,
+      status: undefined,
+      search: undefined,
+      issuingAuthority: undefined,
+      dateFrom: undefined,
+      dateTo: undefined,
+      page: 1,
+    }));
+  };
+
   const tenders = tendersData?.data || [];
   
-  // Compute some derived stats from current page view
   const activeBids = tenders.filter(t => ['bidding', 'submitted', 'reviewing'].includes(t.status)).length;
   const closingSoon = tenders.filter(t => isClosingSoon(t.closingAt) && t.status !== 'won' && t.status !== 'lost' && t.status !== 'not_bidding').length;
   const newToday = tenders.filter(t => {
@@ -88,13 +139,13 @@ export default function Dashboard() {
   const columns = [
     {
       accessorKey: "tenderNumber",
-      header: "Tender No",
-      cell: (info: any) => <span className="font-mono text-xs text-muted-foreground">{info.getValue()}</span>
+      header: () => <SortHeader label="Tender No" field="title" currentSort={filters.sortBy} currentOrder={filters.sortOrder} onSort={handleSort} />,
+      cell: (info: { getValue: () => string }) => <span className="font-mono text-xs text-muted-foreground">{info.getValue()}</span>
     },
     {
       accessorKey: "title",
-      header: "Title & Details",
-      cell: (info: any) => {
+      header: () => <SortHeader label="Title & Details" field="title" currentSort={filters.sortBy} currentOrder={filters.sortOrder} onSort={handleSort} />,
+      cell: (info: { getValue: () => string; row: { original: Tender } }) => {
         const row = info.row.original;
         return (
           <div className="max-w-[400px]">
@@ -110,13 +161,13 @@ export default function Dashboard() {
     },
     {
       accessorKey: "publishedAt",
-      header: "Published",
-      cell: (info: any) => <span className="text-sm">{formatDate(info.getValue())}</span>
+      header: () => <SortHeader label="Published" field="published_at" currentSort={filters.sortBy} currentOrder={filters.sortOrder} onSort={handleSort} />,
+      cell: (info: { getValue: () => string }) => <span className="text-sm">{formatDate(info.getValue())}</span>
     },
     {
       accessorKey: "closingAt",
-      header: "Closing",
-      cell: (info: any) => {
+      header: () => <SortHeader label="Closing" field="closing_at" currentSort={filters.sortBy} currentOrder={filters.sortOrder} onSort={handleSort} />,
+      cell: (info: { getValue: () => string }) => {
         const val = info.getValue();
         const soon = isClosingSoon(val);
         return (
@@ -132,7 +183,7 @@ export default function Dashboard() {
     {
       id: "sourceUrl",
       header: "Link",
-      cell: (info: any) => (
+      cell: (info: { row: { original: Tender } }) => (
         <a 
           href={info.row.original.sourceUrl} 
           target="_blank" 
@@ -145,8 +196,8 @@ export default function Dashboard() {
     },
     {
       accessorKey: "status",
-      header: "Status",
-      cell: (info: any) => {
+      header: () => <SortHeader label="Status" field="status" currentSort={filters.sortBy} currentOrder={filters.sortOrder} onSort={handleSort} />,
+      cell: (info: { getValue: () => string; row: { original: Tender } }) => {
         const status = info.getValue();
         return (
           <select
@@ -243,43 +294,95 @@ export default function Dashboard() {
 
       {/* Toolbar & Table */}
       <Card className="overflow-hidden border-white/5">
-        <div className="p-4 border-b border-white/5 bg-white/[0.02] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-1 flex-col sm:flex-row gap-3">
-            <div className="relative max-w-xs w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input 
-                placeholder="Search tenders..." 
-                className="pl-9 w-full"
-                value={filters.search || ""}
-                onChange={e => setFilters(f => ({ ...f, search: e.target.value, page: 1 }))}
-              />
+        <div className="p-4 border-b border-white/5 bg-white/[0.02] space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-1 flex-col sm:flex-row gap-3">
+              <div className="relative max-w-xs w-full">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Search tenders..." 
+                  className="pl-9 w-full"
+                  value={filters.search || ""}
+                  onChange={e => setFilters(f => ({ ...f, search: e.target.value || undefined, page: 1 }))}
+                />
+              </div>
+              <select
+                value={filters.status || ""}
+                onChange={e => setFilters(f => ({ ...f, status: (e.target.value || undefined) as ListTendersParams["status"], page: 1 }))}
+                className="bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none h-10 min-w-[140px]"
+              >
+                <option value="">All Statuses</option>
+                <option value="new">New</option>
+                <option value="reviewing">Reviewing</option>
+                <option value="bidding">Bidding</option>
+                <option value="submitted">Submitted</option>
+                <option value="won">Won</option>
+                <option value="lost">Lost</option>
+                <option value="not_bidding">Not Bidding</option>
+              </select>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className={cn("h-10", showFilters && "border-primary text-primary")}
+                onClick={() => setShowFilters(s => !s)}
+              >
+                <Filter className="w-4 h-4 mr-2" />
+                Filters
+                {hasActiveFilters && (
+                  <span className="ml-2 w-2 h-2 bg-primary rounded-full" />
+                )}
+              </Button>
             </div>
-            <select
-              value={filters.status || ""}
-              onChange={e => setFilters(f => ({ ...f, status: e.target.value as any || undefined, page: 1 }))}
-              className="bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none h-10 min-w-[140px]"
-            >
-              <option value="">All Statuses</option>
-              <option value="new">New</option>
-              <option value="reviewing">Reviewing</option>
-              <option value="bidding">Bidding</option>
-              <option value="submitted">Submitted</option>
-              <option value="won">Won</option>
-              <option value="lost">Lost</option>
-              <option value="not_bidding">Not Bidding</option>
-            </select>
+            
+            <div className="flex items-center gap-3">
+              <Button variant="outline" onClick={() => exportCsv(filters)}>
+                <Download className="w-4 h-4 mr-2" />
+                Export CSV
+              </Button>
+              <Button onClick={() => triggerPoll()} disabled={isPolling}>
+                <RefreshCw className={cn("w-4 h-4 mr-2", isPolling && "animate-spin")} />
+                {isPolling ? "Polling..." : "Poll Now"}
+              </Button>
+            </div>
           </div>
-          
-          <div className="flex items-center gap-3">
-            <Button variant="outline" onClick={() => exportCsv(filters)}>
-              <Download className="w-4 h-4 mr-2" />
-              Export CSV
-            </Button>
-            <Button onClick={() => triggerPoll()} disabled={isPolling}>
-              <RefreshCw className={cn("w-4 h-4 mr-2", isPolling && "animate-spin")} />
-              {isPolling ? "Polling..." : "Poll Now"}
-            </Button>
-          </div>
+
+          {showFilters && (
+            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3 pt-2 border-t border-white/5">
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Issuing Authority</label>
+                <Input 
+                  placeholder="e.g. Department of..." 
+                  className="w-full sm:w-56 h-9 text-sm"
+                  value={filters.issuingAuthority || ""}
+                  onChange={e => setFilters(f => ({ ...f, issuingAuthority: e.target.value || undefined, page: 1 }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Published From</label>
+                <Input 
+                  type="date"
+                  className="w-full sm:w-44 h-9 text-sm"
+                  value={filters.dateFrom || ""}
+                  onChange={e => setFilters(f => ({ ...f, dateFrom: e.target.value || undefined, page: 1 }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Published To</label>
+                <Input 
+                  type="date"
+                  className="w-full sm:w-44 h-9 text-sm"
+                  value={filters.dateTo || ""}
+                  onChange={e => setFilters(f => ({ ...f, dateTo: e.target.value || undefined, page: 1 }))}
+                />
+              </div>
+              {hasActiveFilters && (
+                <Button variant="ghost" size="sm" className="h-9 text-muted-foreground hover:text-foreground" onClick={clearFilters}>
+                  <X className="w-3 h-3 mr-1" />
+                  Clear All
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="w-full overflow-x-auto">
@@ -328,7 +431,6 @@ export default function Dashboard() {
           )}
         </div>
         
-        {/* Simple Pagination Footer */}
         {tendersData && tendersData.totalPages > 1 && (
           <div className="p-4 border-t border-white/5 flex items-center justify-between text-sm text-muted-foreground bg-black/20">
             <div>

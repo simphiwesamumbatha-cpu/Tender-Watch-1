@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, tendersTable } from "@workspace/db";
-import { eq, ilike, and, gte, lte, desc, asc, sql, or, SQL } from "drizzle-orm";
+import { db, tendersTable, tenderStatusEnum } from "@workspace/db";
+import { eq, ilike, and, gte, lte, desc, asc, sql, or, type SQL, type Column } from "drizzle-orm";
 import {
   ListTendersQueryParams,
   ListTendersResponse,
@@ -12,17 +12,19 @@ import {
 
 const router: IRouter = Router();
 
+type TenderStatusValue = (typeof tenderStatusEnum.enumValues)[number];
+
 function buildWhereClause(filters: {
   status?: string;
   search?: string;
   issuingAuthority?: string;
-  dateFrom?: Date;
-  dateTo?: Date;
+  dateFrom?: string | Date;
+  dateTo?: string | Date;
 }): SQL | undefined {
   const conditions: SQL[] = [];
 
   if (filters.status) {
-    conditions.push(eq(tendersTable.status, filters.status as any));
+    conditions.push(eq(tendersTable.status, filters.status as TenderStatusValue));
   }
   if (filters.search) {
     const searchPattern = `%${filters.search}%`;
@@ -37,16 +39,22 @@ function buildWhereClause(filters: {
     conditions.push(ilike(tendersTable.issuingAuthority, `%${filters.issuingAuthority}%`));
   }
   if (filters.dateFrom) {
-    conditions.push(gte(tendersTable.publishedAt, filters.dateFrom));
+    const fromDate = typeof filters.dateFrom === "string" ? new Date(filters.dateFrom) : filters.dateFrom;
+    if (!isNaN(fromDate.getTime())) {
+      conditions.push(gte(tendersTable.publishedAt, fromDate));
+    }
   }
   if (filters.dateTo) {
-    conditions.push(lte(tendersTable.publishedAt, filters.dateTo));
+    const toDate = typeof filters.dateTo === "string" ? new Date(filters.dateTo) : filters.dateTo;
+    if (!isNaN(toDate.getTime())) {
+      conditions.push(lte(tendersTable.publishedAt, toDate));
+    }
   }
 
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
-const sortColumns: Record<string, any> = {
+const sortColumns: Record<string, Column> = {
   published_at: tendersTable.publishedAt,
   closing_at: tendersTable.closingAt,
   title: tendersTable.title,
@@ -114,7 +122,7 @@ router.patch("/tenders/:id", async (req, res): Promise<void> => {
 
   const [tender] = await db
     .update(tendersTable)
-    .set({ status: body.data.status as any })
+    .set({ status: body.data.status as TenderStatusValue })
     .where(eq(tendersTable.id, id))
     .returning();
 

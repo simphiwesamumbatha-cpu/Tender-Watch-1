@@ -51,7 +51,7 @@ router.patch("/keywords/:id", async (req, res): Promise<void> => {
 
   const id = Array.isArray(params.data.id) ? params.data.id[0] : params.data.id;
 
-  const updateData: Record<string, any> = {};
+  const updateData: Partial<Pick<typeof keywordSetsTable.$inferInsert, "name" | "keywords" | "active">> = {};
   if (body.data.name !== undefined) updateData.name = body.data.name;
   if (body.data.keywords !== undefined) updateData.keywords = body.data.keywords;
   if (body.data.active !== undefined) updateData.active = body.data.active;

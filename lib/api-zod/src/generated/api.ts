@@ -46,14 +46,14 @@ export const ListTendersQueryParams = zod.object({
     .string()
     .optional()
     .describe("Filter by issuing authority"),
-  dateFrom: zod
-    .date()
+  dateFrom: zod.coerce
+    .string()
     .optional()
-    .describe("Filter tenders published from this date"),
-  dateTo: zod
-    .date()
+    .describe("Filter tenders published from this date (YYYY-MM-DD)"),
+  dateTo: zod.coerce
+    .string()
     .optional()
-    .describe("Filter tenders published up to this date"),
+    .describe("Filter tenders published up to this date (YYYY-MM-DD)"),
   sortBy: zod
     .enum([
       "published_at",
@@ -223,6 +223,6 @@ export const ExportTendersQueryParams = zod.object({
     .optional(),
   search: zod.coerce.string().optional(),
   issuingAuthority: zod.coerce.string().optional(),
-  dateFrom: zod.date().optional(),
-  dateTo: zod.date().optional(),
+  dateFrom: zod.coerce.string().optional(),
+  dateTo: zod.coerce.string().optional(),
 });

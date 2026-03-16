@@ -85,11 +85,11 @@ export type ListTendersParams = {
    */
   issuingAuthority?: string;
   /**
-   * Filter tenders published from this date
+   * Filter tenders published from this date (YYYY-MM-DD)
    */
   dateFrom?: string;
   /**
-   * Filter tenders published up to this date
+   * Filter tenders published up to this date (YYYY-MM-DD)
    */
   dateTo?: string;
   sortBy?: ListTendersSortBy;

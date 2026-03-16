@@ -1,8 +1,9 @@
 import { db, tendersTable, keywordSetsTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { sendNewTenderAlert } from "./email";
 
 const OCDS_BASE_URL = "https://ocds-api.etenders.gov.za";
+const MAX_PAGES = 10;
 
 interface OcdsRelease {
   ocid?: string;
@@ -25,6 +26,14 @@ interface OcdsRelease {
   tag?: string[];
 }
 
+interface OcdsApiResponse {
+  releases?: OcdsRelease[];
+  links?: {
+    next?: string;
+  };
+  next?: string;
+}
+
 async function getActiveKeywords(): Promise<string[]> {
   const sets = await db
     .select()
@@ -45,6 +54,89 @@ function matchesKeywords(text: string, keywords: string[]): string[] {
   return keywords.filter((kw) => lower.includes(kw.toLowerCase()));
 }
 
+async function processRelease(
+  release: OcdsRelease,
+  keywords: string[]
+): Promise<{ isNew: boolean; isUpdated: boolean }> {
+  const tender = release.tender;
+  if (!tender) return { isNew: false, isUpdated: false };
+
+  const title = tender.title || release.id || "";
+  const description = tender.description || "";
+  const searchText = `${title} ${description}`;
+  const matched = matchesKeywords(searchText, keywords);
+
+  if (matched.length === 0) return { isNew: false, isUpdated: false };
+
+  const tenderNumber = tender.id || release.ocid || `OCDS-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const issuingAuthority = tender.procuringEntity?.name || "Unknown";
+  const sourceUrl = tender.documents?.[0]?.url || OCDS_BASE_URL;
+  const publishedAt = tender.tenderPeriod?.startDate
+    ? new Date(tender.tenderPeriod.startDate)
+    : new Date();
+  const closingAt = tender.tenderPeriod?.endDate
+    ? new Date(tender.tenderPeriod.endDate)
+    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+  const existing = await db
+    .select()
+    .from(tendersTable)
+    .where(eq(tendersTable.tenderNumber, tenderNumber))
+    .limit(1);
+
+  if (existing.length > 0) {
+    await db
+      .update(tendersTable)
+      .set({
+        title,
+        issuingAuthority,
+        sourceUrl,
+        publishedAt,
+        closingAt,
+        rawJson: release,
+        keywordsMatched: matched,
+      })
+      .where(eq(tendersTable.tenderNumber, tenderNumber));
+    return { isNew: false, isUpdated: true };
+  }
+
+  const [inserted] = await db
+    .insert(tendersTable)
+    .values({
+      tenderNumber,
+      title,
+      issuingAuthority,
+      sourceUrl,
+      publishedAt,
+      closingAt,
+      rawJson: release,
+      keywordsMatched: matched,
+      status: "new",
+    })
+    .returning();
+
+  try {
+    await sendNewTenderAlert(inserted);
+  } catch (emailErr) {
+    console.error("Failed to send alert email:", emailErr);
+  }
+
+  return { isNew: true, isUpdated: false };
+}
+
+async function fetchPage(url: string): Promise<OcdsApiResponse | null> {
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as OcdsApiResponse;
+  } catch {
+    return null;
+  }
+}
+
 export async function pollTenders(): Promise<{
   newTenders: number;
   updatedTenders: number;
@@ -57,102 +149,64 @@ export async function pollTenders(): Promise<{
 
   let newCount = 0;
   let updatedCount = 0;
-  let errorMessage = "";
 
   try {
-    const response = await fetch(`${OCDS_BASE_URL}/api/v1/releases?page=1&pageSize=100`, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(30000),
-    });
+    let pageUrl: string | null = `${OCDS_BASE_URL}/api/v1/releases?page=1&pageSize=100`;
+    let pageNum = 0;
 
-    if (!response.ok) {
-      const fallbackResult = await pollFallbackApi(keywords);
-      return fallbackResult;
-    }
+    while (pageUrl && pageNum < MAX_PAGES) {
+      pageNum++;
+      console.log(`Polling OCDS page ${pageNum}: ${pageUrl}`);
 
-    const data = await response.json() as { releases?: OcdsRelease[] };
-    const releases = data.releases || [];
+      const data = await fetchPage(pageUrl);
+      if (!data) {
+        console.warn(`Failed to fetch page ${pageNum}, falling back to per-keyword search`);
+        const fallbackResult = await pollFallbackApi(keywords);
+        return {
+          newTenders: newCount + fallbackResult.newTenders,
+          updatedTenders: updatedCount + fallbackResult.updatedTenders,
+          message: fallbackResult.message,
+        };
+      }
 
-    for (const release of releases) {
-      const tender = release.tender;
-      if (!tender) continue;
+      const releases = data.releases || [];
+      if (releases.length === 0) break;
 
-      const title = tender.title || release.id || "";
-      const description = tender.description || "";
-      const searchText = `${title} ${description}`;
-      const matched = matchesKeywords(searchText, keywords);
+      for (const release of releases) {
+        const result = await processRelease(release, keywords);
+        if (result.isNew) newCount++;
+        if (result.isUpdated) updatedCount++;
+      }
 
-      if (matched.length === 0) continue;
-
-      const tenderNumber = tender.id || release.ocid || `OCDS-${Date.now()}`;
-      const issuingAuthority = tender.procuringEntity?.name || "Unknown";
-      const sourceUrl = tender.documents?.[0]?.url || `${OCDS_BASE_URL}`;
-      const publishedAt = tender.tenderPeriod?.startDate
-        ? new Date(tender.tenderPeriod.startDate)
-        : new Date();
-      const closingAt = tender.tenderPeriod?.endDate
-        ? new Date(tender.tenderPeriod.endDate)
-        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
-      const existing = await db
-        .select()
-        .from(tendersTable)
-        .where(eq(tendersTable.tenderNumber, tenderNumber))
-        .limit(1);
-
-      if (existing.length > 0) {
-        await db
-          .update(tendersTable)
-          .set({
-            title,
-            issuingAuthority,
-            sourceUrl,
-            publishedAt,
-            closingAt,
-            rawJson: release,
-            keywordsMatched: matched,
-          })
-          .where(eq(tendersTable.tenderNumber, tenderNumber));
-        updatedCount++;
+      const nextLink = data.links?.next || data.next;
+      if (nextLink && releases.length > 0) {
+        pageUrl = nextLink.startsWith("http") ? nextLink : `${OCDS_BASE_URL}${nextLink}`;
       } else {
-        const [inserted] = await db
-          .insert(tendersTable)
-          .values({
-            tenderNumber,
-            title,
-            issuingAuthority,
-            sourceUrl,
-            publishedAt,
-            closingAt,
-            rawJson: release,
-            keywordsMatched: matched,
-            status: "new",
-          })
-          .returning();
-
-        newCount++;
-
-        try {
-          await sendNewTenderAlert(inserted);
-        } catch (emailErr) {
-          console.error("Failed to send alert email:", emailErr);
-        }
+        pageUrl = null;
       }
     }
   } catch (err) {
     console.error("OCDS API error, trying fallback:", err);
     try {
       const fallbackResult = await pollFallbackApi(keywords);
-      return fallbackResult;
-    } catch (fallbackErr) {
-      errorMessage = `Primary and fallback API failed: ${String(err)}`;
+      return {
+        newTenders: newCount + fallbackResult.newTenders,
+        updatedTenders: updatedCount + fallbackResult.updatedTenders,
+        message: fallbackResult.message,
+      };
+    } catch {
+      return {
+        newTenders: newCount,
+        updatedTenders: updatedCount,
+        message: `Primary and fallback API failed: ${String(err)}`,
+      };
     }
   }
 
   return {
     newTenders: newCount,
     updatedTenders: updatedCount,
-    message: errorMessage || `Poll complete. ${newCount} new, ${updatedCount} updated.`,
+    message: `Poll complete. ${newCount} new, ${updatedCount} updated.`,
   };
 }
 
@@ -164,78 +218,33 @@ async function pollFallbackApi(keywords: string[]): Promise<{
   let newCount = 0;
   let updatedCount = 0;
 
-  try {
-    for (const keyword of keywords.slice(0, 5)) {
-      const response = await fetch(
-        `${OCDS_BASE_URL}/api/v1/releases?search=${encodeURIComponent(keyword)}&page=1&pageSize=20`,
-        {
-          headers: { Accept: "application/json" },
-          signal: AbortSignal.timeout(30000),
-        }
-      );
+  const uniqueKeywords = [...new Set(keywords.map(k => k.toLowerCase()))].slice(0, 5);
 
-      if (!response.ok) continue;
+  for (const keyword of uniqueKeywords) {
+    let pageUrl: string | null = `${OCDS_BASE_URL}/api/v1/releases?search=${encodeURIComponent(keyword)}&page=1&pageSize=20`;
+    let pageNum = 0;
 
-      const data = await response.json() as { releases?: OcdsRelease[] };
+    while (pageUrl && pageNum < 3) {
+      pageNum++;
+      const data = await fetchPage(pageUrl);
+      if (!data) break;
+
       const releases = data.releases || [];
+      if (releases.length === 0) break;
 
       for (const release of releases) {
-        const tender = release.tender;
-        if (!tender) continue;
+        const result = await processRelease(release, keywords);
+        if (result.isNew) newCount++;
+        if (result.isUpdated) updatedCount++;
+      }
 
-        const title = tender.title || release.id || "";
-        const description = tender.description || "";
-        const searchText = `${title} ${description}`;
-        const matched = matchesKeywords(searchText, keywords);
-
-        if (matched.length === 0) continue;
-
-        const tenderNumber = tender.id || release.ocid || `OCDS-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        const issuingAuthority = tender.procuringEntity?.name || "Unknown";
-        const sourceUrl = tender.documents?.[0]?.url || OCDS_BASE_URL;
-        const publishedAt = tender.tenderPeriod?.startDate
-          ? new Date(tender.tenderPeriod.startDate)
-          : new Date();
-        const closingAt = tender.tenderPeriod?.endDate
-          ? new Date(tender.tenderPeriod.endDate)
-          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
-        const existing = await db
-          .select()
-          .from(tendersTable)
-          .where(eq(tendersTable.tenderNumber, tenderNumber))
-          .limit(1);
-
-        if (existing.length > 0) {
-          updatedCount++;
-        } else {
-          const [inserted] = await db
-            .insert(tendersTable)
-            .values({
-              tenderNumber,
-              title,
-              issuingAuthority,
-              sourceUrl,
-              publishedAt,
-              closingAt,
-              rawJson: release,
-              keywordsMatched: matched,
-              status: "new",
-            })
-            .returning();
-
-          newCount++;
-
-          try {
-            await sendNewTenderAlert(inserted);
-          } catch (emailErr) {
-            console.error("Failed to send alert email:", emailErr);
-          }
-        }
+      const nextLink = data.links?.next || data.next;
+      if (nextLink && releases.length > 0) {
+        pageUrl = nextLink.startsWith("http") ? nextLink : `${OCDS_BASE_URL}${nextLink}`;
+      } else {
+        pageUrl = null;
       }
     }
-  } catch (err) {
-    console.error("Fallback API error:", err);
   }
 
   return {
