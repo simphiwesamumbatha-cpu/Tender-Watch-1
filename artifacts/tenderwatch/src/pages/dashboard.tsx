@@ -1,0 +1,360 @@
+import { useState } from "react";
+import { 
+  flexRender, 
+  getCoreRowModel, 
+  useReactTable,
+  getPaginationRowModel,
+} from "@tanstack/react-table";
+import { 
+  Search, 
+  RefreshCw, 
+  Download, 
+  ExternalLink, 
+  FileText, 
+  AlertCircle, 
+  CheckCircle2, 
+  Calendar 
+} from "lucide-react";
+import { motion } from "framer-motion";
+
+import { useTenders, useUpdateTender, usePollTenders, useExportTendersManual } from "@/hooks/use-tenders";
+import { Card, CardContent, Input, Button, Badge } from "@/components/ui/core";
+import { formatDate, isClosingSoon, cn } from "@/lib/utils";
+import type { Tender, TenderStatus, ListTendersParams } from "@workspace/api-client-react";
+
+// Helper component for highlighting text
+function HighlightedText({ text, keywords }: { text: string; keywords: string[] }) {
+  if (!keywords || keywords.length === 0 || !text) return <span>{text}</span>;
+  
+  // Create regex to split text by keywords
+  const escapedKeywords = keywords.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const regex = new RegExp(`(${escapedKeywords.join('|')})`, 'gi');
+  const parts = text.split(regex);
+  
+  return (
+    <span>
+      {parts.map((part, i) => 
+        regex.test(part) ? (
+          <span key={i} className="bg-accent/20 text-accent font-semibold px-1 rounded-sm">{part}</span>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </span>
+  );
+}
+
+export default function Dashboard() {
+  const [filters, setFilters] = useState<ListTendersParams>({
+    page: 1,
+    limit: 50,
+    sortBy: "published_at",
+    sortOrder: "desc"
+  });
+
+  const { data: tendersData, isLoading, isError } = useTenders(filters);
+  const { mutate: updateStatus, isPending: isUpdating } = useUpdateTender();
+  const { mutate: triggerPoll, isPending: isPolling } = usePollTenders();
+  const exportCsv = useExportTendersManual();
+
+  const handleStatusChange = (id: string, newStatus: string) => {
+    updateStatus({ id, data: { status: newStatus as TenderStatus } });
+  };
+
+  const tenders = tendersData?.data || [];
+  
+  // Compute some derived stats from current page view
+  const activeBids = tenders.filter(t => ['bidding', 'submitted', 'reviewing'].includes(t.status)).length;
+  const closingSoon = tenders.filter(t => isClosingSoon(t.closingAt) && t.status !== 'won' && t.status !== 'lost' && t.status !== 'not_bidding').length;
+  const newToday = tenders.filter(t => {
+    const pubDate = new Date(t.publishedAt);
+    const today = new Date();
+    return pubDate.toDateString() === today.toDateString();
+  }).length;
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'new': return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
+      case 'reviewing': return 'bg-purple-500/20 text-purple-400 border-purple-500/30';
+      case 'bidding': return 'bg-accent/20 text-accent border-accent/30';
+      case 'submitted': return 'bg-orange-500/20 text-orange-400 border-orange-500/30';
+      case 'won': return 'bg-green-500/20 text-green-400 border-green-500/30';
+      case 'lost': return 'bg-red-500/20 text-red-400 border-red-500/30';
+      case 'not_bidding': return 'bg-neutral-500/20 text-neutral-400 border-neutral-500/30';
+      default: return 'bg-white/10 text-white';
+    }
+  };
+
+  const columns = [
+    {
+      accessorKey: "tenderNumber",
+      header: "Tender No",
+      cell: (info: any) => <span className="font-mono text-xs text-muted-foreground">{info.getValue()}</span>
+    },
+    {
+      accessorKey: "title",
+      header: "Title & Details",
+      cell: (info: any) => {
+        const row = info.row.original;
+        return (
+          <div className="max-w-[400px]">
+            <div className="font-medium text-foreground truncate" title={row.title}>
+              <HighlightedText text={row.title} keywords={row.keywordsMatched} />
+            </div>
+            <div className="text-xs text-muted-foreground mt-1 truncate">
+              {row.issuingAuthority}
+            </div>
+          </div>
+        );
+      }
+    },
+    {
+      accessorKey: "publishedAt",
+      header: "Published",
+      cell: (info: any) => <span className="text-sm">{formatDate(info.getValue())}</span>
+    },
+    {
+      accessorKey: "closingAt",
+      header: "Closing",
+      cell: (info: any) => {
+        const val = info.getValue();
+        const soon = isClosingSoon(val);
+        return (
+          <div className="flex items-center gap-2">
+            <span className={cn("text-sm", soon ? "text-destructive font-bold" : "")}>
+              {formatDate(val)}
+            </span>
+            {soon && <AlertCircle className="w-4 h-4 text-destructive" />}
+          </div>
+        );
+      }
+    },
+    {
+      id: "sourceUrl",
+      header: "Link",
+      cell: (info: any) => (
+        <a 
+          href={info.row.original.sourceUrl} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="p-2 inline-flex hover:bg-white/10 rounded-lg text-muted-foreground hover:text-primary transition-colors"
+        >
+          <ExternalLink className="w-4 h-4" />
+        </a>
+      )
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: (info: any) => {
+        const status = info.getValue();
+        return (
+          <select
+            value={status}
+            onChange={(e) => handleStatusChange(info.row.original.id, e.target.value)}
+            disabled={isUpdating}
+            className={cn(
+              "text-sm font-semibold rounded-lg px-2 py-1.5 outline-none appearance-none cursor-pointer border transition-colors",
+              getStatusColor(status),
+              isUpdating ? "opacity-50 cursor-not-allowed" : ""
+            )}
+          >
+            <option value="new" className="bg-background text-foreground">New</option>
+            <option value="reviewing" className="bg-background text-foreground">Reviewing</option>
+            <option value="bidding" className="bg-background text-foreground">Bidding</option>
+            <option value="submitted" className="bg-background text-foreground">Submitted</option>
+            <option value="won" className="bg-background text-foreground">Won</option>
+            <option value="lost" className="bg-background text-foreground">Lost</option>
+            <option value="not_bidding" className="bg-background text-foreground">Not Bidding</option>
+          </select>
+        );
+      }
+    }
+  ];
+
+  const table = useReactTable({
+    data: tenders,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      
+      {/* Stats Header */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+          <Card className="bg-gradient-to-br from-card to-background border-t-primary/20">
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="p-3 bg-primary/10 rounded-2xl text-primary">
+                <FileText className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Total Displayed</p>
+                <h3 className="text-3xl font-display font-bold text-foreground mt-1">{tendersData?.total || 0}</h3>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+          <Card className="bg-gradient-to-br from-card to-background border-t-destructive/20">
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="p-3 bg-destructive/10 rounded-2xl text-destructive">
+                <AlertCircle className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Closing Soon</p>
+                <h3 className="text-3xl font-display font-bold text-foreground mt-1">{closingSoon}</h3>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+          <Card className="bg-gradient-to-br from-card to-background border-t-blue-500/20">
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="p-3 bg-blue-500/10 rounded-2xl text-blue-400">
+                <Calendar className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">New Today</p>
+                <h3 className="text-3xl font-display font-bold text-foreground mt-1">{newToday}</h3>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+          <Card className="bg-gradient-to-br from-card to-background border-t-accent/20">
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="p-3 bg-accent/10 rounded-2xl text-accent">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Active Bids</p>
+                <h3 className="text-3xl font-display font-bold text-foreground mt-1">{activeBids}</h3>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+
+      {/* Toolbar & Table */}
+      <Card className="overflow-hidden border-white/5">
+        <div className="p-4 border-b border-white/5 bg-white/[0.02] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-1 flex-col sm:flex-row gap-3">
+            <div className="relative max-w-xs w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search tenders..." 
+                className="pl-9 w-full"
+                value={filters.search || ""}
+                onChange={e => setFilters(f => ({ ...f, search: e.target.value, page: 1 }))}
+              />
+            </div>
+            <select
+              value={filters.status || ""}
+              onChange={e => setFilters(f => ({ ...f, status: e.target.value as any || undefined, page: 1 }))}
+              className="bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none h-10 min-w-[140px]"
+            >
+              <option value="">All Statuses</option>
+              <option value="new">New</option>
+              <option value="reviewing">Reviewing</option>
+              <option value="bidding">Bidding</option>
+              <option value="submitted">Submitted</option>
+              <option value="won">Won</option>
+              <option value="lost">Lost</option>
+              <option value="not_bidding">Not Bidding</option>
+            </select>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <Button variant="outline" onClick={() => exportCsv(filters)}>
+              <Download className="w-4 h-4 mr-2" />
+              Export CSV
+            </Button>
+            <Button onClick={() => triggerPoll()} disabled={isPolling}>
+              <RefreshCw className={cn("w-4 h-4 mr-2", isPolling && "animate-spin")} />
+              {isPolling ? "Polling..." : "Poll Now"}
+            </Button>
+          </div>
+        </div>
+
+        <div className="w-full overflow-x-auto">
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center p-12 text-muted-foreground">
+              <RefreshCw className="w-8 h-8 animate-spin mb-4 text-primary" />
+              <p>Loading tenders...</p>
+            </div>
+          ) : isError ? (
+            <div className="p-12 text-center text-destructive">
+              Failed to load tenders. Please try again.
+            </div>
+          ) : tenders.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-16 text-center">
+              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
+                <Search className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <h3 className="text-xl font-bold">No tenders found</h3>
+              <p className="text-muted-foreground mt-2 max-w-md">Try adjusting your filters or triggering a manual poll to fetch the latest data from the National Treasury.</p>
+            </div>
+          ) : (
+            <table className="w-full text-sm text-left">
+              <thead className="text-xs uppercase bg-black/20 text-muted-foreground border-b border-white/5">
+                {table.getHeaderGroups().map(headerGroup => (
+                  <tr key={headerGroup.id}>
+                    {headerGroup.headers.map(header => (
+                      <th key={header.id} className="px-6 py-4 font-semibold tracking-wider">
+                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                      </th>
+                    ))}
+                  </tr>
+                ))}
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {table.getRowModel().rows.map(row => (
+                  <tr key={row.id} className="hover:bg-white/[0.02] transition-colors group">
+                    {row.getVisibleCells().map(cell => (
+                      <td key={cell.id} className="px-6 py-4 align-top">
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        
+        {/* Simple Pagination Footer */}
+        {tendersData && tendersData.totalPages > 1 && (
+          <div className="p-4 border-t border-white/5 flex items-center justify-between text-sm text-muted-foreground bg-black/20">
+            <div>
+              Showing page {tendersData.page} of {tendersData.totalPages} ({tendersData.total} total)
+            </div>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setFilters(f => ({ ...f, page: Math.max(1, (f.page || 1) - 1) }))}
+                disabled={filters.page === 1}
+              >
+                Previous
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setFilters(f => ({ ...f, page: Math.min(tendersData.totalPages, (f.page || 1) + 1) }))}
+                disabled={filters.page === tendersData.totalPages}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

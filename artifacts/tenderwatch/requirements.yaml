@@ -1,0 +1,16 @@
+packages:
+  "@tanstack/react-table": "Advanced data table for displaying and sorting tenders"
+  "date-fns": "For formatting publication and closing dates"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility for merging Tailwind CSS classes safely"
+  "framer-motion": "For page transitions and polished UI animations"
+
+images:
+  - path: "artifacts/tenderwatch/public/images/logo.png"
+    description: "Minimal modern geometric logo mark for an app called TenderWatch, using deep crimson red (#CC0000) and gold (#C9A84C) on a transparent background, suitable for a dark theme dashboard."
+    aspect_ratio: "1:1"
+
+notes:
+  - "The app runs exclusively in a dark mode professional theme with bold red and gold accents."
+  - "Assuming @workspace/api-client-react is correctly configured and provides the exact hook signatures shown in the prompt."
+  - "Using Lucide React for all iconography."
