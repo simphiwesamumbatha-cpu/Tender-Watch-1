@@ -83,7 +83,7 @@ export async function sendDailyDigest(): Promise<void> {
   const activeTenders = await db
     .select()
     .from(tendersTable)
-    .where(inArray(tendersTable.status, ["new", "reviewing"]));
+    .where(inArray(tendersTable.status, ["new", "reviewing", "bidding", "submitted"]));
 
   if (activeTenders.length === 0) return;
 

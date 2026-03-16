@@ -49,8 +49,6 @@ router.patch("/keywords/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const id = Array.isArray(params.data.id) ? params.data.id[0] : params.data.id;
-
   const updateData: Partial<Pick<typeof keywordSetsTable.$inferInsert, "name" | "keywords" | "active">> = {};
   if (body.data.name !== undefined) updateData.name = body.data.name;
   if (body.data.keywords !== undefined) updateData.keywords = body.data.keywords;
@@ -59,7 +57,7 @@ router.patch("/keywords/:id", async (req, res): Promise<void> => {
   const [set] = await db
     .update(keywordSetsTable)
     .set(updateData)
-    .where(eq(keywordSetsTable.id, id))
+    .where(eq(keywordSetsTable.id, params.data.id))
     .returning();
 
   if (!set) {
@@ -77,11 +75,9 @@ router.delete("/keywords/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const id = Array.isArray(params.data.id) ? params.data.id[0] : params.data.id;
-
   const [set] = await db
     .delete(keywordSetsTable)
-    .where(eq(keywordSetsTable.id, id))
+    .where(eq(keywordSetsTable.id, params.data.id))
     .returning();
 
   if (!set) {

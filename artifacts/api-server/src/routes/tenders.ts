@@ -122,12 +122,10 @@ router.patch("/tenders/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const id = Array.isArray(params.data.id) ? params.data.id[0] : params.data.id;
-
   const [tender] = await db
     .update(tendersTable)
     .set({ status: body.data.status as TenderStatusValue })
-    .where(eq(tendersTable.id, id))
+    .where(eq(tendersTable.id, params.data.id))
     .returning();
 
   if (!tender) {
