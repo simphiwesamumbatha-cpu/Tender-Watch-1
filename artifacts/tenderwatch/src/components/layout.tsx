@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Settings, Menu, X, Sun, Moon } from "lucide-react";
+import { LayoutDashboard, Settings, Menu, X, Sun, Moon, Calculator } from "lucide-react";
 import { useState } from "react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/bids", label: "Bids", icon: Calculator },
     { href: "/settings", label: "Settings", icon: Settings },
   ];
 
@@ -37,7 +38,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={cn(
                   "flex items-center gap-2 text-sm font-medium transition-colors hover:text-primary",
-                  location === item.href ? "text-primary" : "text-muted-foreground"
+                  (item.href === "/" ? location === "/" : location.startsWith(item.href)) ? "text-primary" : "text-muted-foreground"
                 )}
               >
                 <item.icon className="h-4 w-4" />
@@ -86,7 +87,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 onClick={() => setIsMobileOpen(false)}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2 rounded-xl text-base font-medium transition-colors",
-                  location === item.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted/50"
+                  (item.href === "/" ? location === "/" : location.startsWith(item.href)) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted/50"
                 )}
               >
                 <item.icon className="h-5 w-5" />

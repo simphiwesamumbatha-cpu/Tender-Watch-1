@@ -17,7 +17,8 @@
     "drizzle-orm": "catalog:",
     "express": "^5",
     "node-cron": "^4.2.1",
-    "resend": "^6.9.3"
+    "resend": "^6.9.3",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",

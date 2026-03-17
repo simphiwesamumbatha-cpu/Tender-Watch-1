@@ -5,6 +5,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout";
 import Dashboard from "@/pages/dashboard";
 import Settings from "@/pages/settings";
+import BidsPage from "@/pages/bids";
+import BidCalculator from "@/pages/bid-calculator";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -21,6 +23,10 @@ function Router() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/settings" component={Settings} />
+      <Route path="/bids" component={BidsPage} />
+      <Route path="/bids/:id">
+        {(params) => <BidCalculator bidId={params.id} />}
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );
