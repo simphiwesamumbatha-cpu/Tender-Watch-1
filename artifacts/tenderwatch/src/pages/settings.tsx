@@ -160,7 +160,7 @@ export default function Settings() {
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground">Keyword Configuration</h1>
           <p className="text-muted-foreground mt-2">
-            Manage the keywords TenderWatch uses to filter government tenders. Click the X on any keyword to remove it, or use the input field below each set to add new ones.
+            Manage the keywords NinnoRadar uses to filter government tenders. Click the X on any keyword to remove it, or use the input field below each set to add new ones.
           </p>
         </div>
         <Button onClick={() => triggerPoll()} disabled={isPolling} className="shrink-0">

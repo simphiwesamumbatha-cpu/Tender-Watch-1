@@ -33,36 +33,69 @@
 }
 
 :root {
-  /* DARK THEME ONLY - Professional with Red/Gold Accents */
-  --background: 0 0% 4%; /* #0a0a0a */
-  --foreground: 0 0% 95%; 
-  
-  --card: 0 0% 7%; /* #111111 */
+  --radius: 0.75rem;
+}
+
+/* Dark theme (default) */
+:root, .dark {
+  --background: 0 0% 4%;
+  --foreground: 0 0% 95%;
+
+  --card: 0 0% 7%;
   --card-foreground: 0 0% 95%;
-  
-  --popover: 0 0% 9%; /* #171717 */
+
+  --popover: 0 0% 9%;
   --popover-foreground: 0 0% 95%;
-  
-  --primary: 0 100% 40%; /* #CC0000 */
+
+  --primary: 0 100% 40%;
   --primary-foreground: 0 0% 100%;
-  
-  --secondary: 0 0% 15%; /* #262626 */
+
+  --secondary: 0 0% 15%;
   --secondary-foreground: 0 0% 95%;
-  
-  --muted: 0 0% 12%; 
+
+  --muted: 0 0% 12%;
   --muted-foreground: 0 0% 60%;
-  
-  --accent: 44 55% 54%; /* #C9A84C */
+
+  --accent: 44 55% 54%;
   --accent-foreground: 0 0% 10%;
-  
+
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
-  
+
   --border: 0 0% 15%;
   --input: 0 0% 15%;
   --ring: 0 100% 40%;
-  
-  --radius: 0.75rem;
+}
+
+/* Light theme */
+.light {
+  --background: 0 0% 97%;
+  --foreground: 0 0% 9%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 9%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 9%;
+
+  --primary: 0 100% 40%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 0 0% 92%;
+  --secondary-foreground: 0 0% 15%;
+
+  --muted: 0 0% 93%;
+  --muted-foreground: 0 0% 42%;
+
+  --accent: 44 55% 48%;
+  --accent-foreground: 0 0% 10%;
+
+  --destructive: 0 84% 50%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 0 0% 86%;
+  --input: 0 0% 86%;
+  --ring: 0 100% 40%;
 }
 
 @layer base {
@@ -71,7 +104,7 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased selection:bg-primary/30 selection:text-primary-foreground min-h-screen;
-    background-image: 
+    background-image:
       radial-gradient(circle at 50% 0%, hsla(var(--primary) / 0.05) 0%, transparent 50%),
       radial-gradient(circle at 100% 100%, hsla(var(--accent) / 0.03) 0%, transparent 50%);
     background-attachment: fixed;
@@ -83,7 +116,13 @@
 
 @layer utilities {
   .glass-panel {
-    @apply bg-card/80 backdrop-blur-xl border border-white/[0.08] shadow-2xl shadow-black/50;
+    @apply bg-card/80 backdrop-blur-xl border border-border shadow-2xl;
+  }
+  .dark .glass-panel {
+    @apply shadow-black/50;
+  }
+  .light .glass-panel {
+    @apply shadow-black/10;
   }
   .text-glow {
     text-shadow: 0 0 20px hsla(var(--primary) / 0.5);

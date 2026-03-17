@@ -1,11 +1,13 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Settings, Menu, X } from "lucide-react";
+import { LayoutDashboard, Settings, Menu, X, Sun, Moon } from "lucide-react";
 import { useState } from "react";
+import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const { theme, setTheme } = useTheme();
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -15,16 +17,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img 
-              src={`${import.meta.env.BASE_URL}images/logo.png`} 
-              alt="Ninno Entertainment" 
+            <img
+              src={`${import.meta.env.BASE_URL}images/logo.png`}
+              alt="Ninno Entertainment"
               className="h-9 w-auto object-contain"
             />
-            <Link href="/" className="font-display font-bold text-xl tracking-tight text-white hover:opacity-80 transition-opacity">
-              Tender<span className="text-primary">Watch</span>
+            <Link href="/" className="font-display font-bold text-xl tracking-tight text-foreground hover:opacity-80 transition-opacity">
+              Ninno<span className="text-primary">Radar</span>
             </Link>
           </div>
 
@@ -43,20 +45,41 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {item.label}
               </Link>
             ))}
+
+            {/* Theme Toggle */}
+            <button
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
           </nav>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            className="md:hidden p-2 text-muted-foreground hover:text-white"
-            onClick={() => setIsMobileOpen(!isMobileOpen)}
-          >
-            {isMobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
+          {/* Mobile right side */}
+          <div className="md:hidden flex items-center gap-2">
+            {/* Theme Toggle (mobile) */}
+            <button
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="p-2 text-muted-foreground hover:text-foreground transition-colors"
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
+
+            {/* Mobile Menu Toggle */}
+            <button
+              className="p-2 text-muted-foreground hover:text-foreground"
+              onClick={() => setIsMobileOpen(!isMobileOpen)}
+            >
+              {isMobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Nav */}
         {isMobileOpen && (
-          <div className="md:hidden border-b border-white/5 bg-card/95 backdrop-blur-xl px-4 py-4 space-y-4">
+          <div className="md:hidden border-b border-border/40 bg-card/95 backdrop-blur-xl px-4 py-4 space-y-4">
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -64,7 +87,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 onClick={() => setIsMobileOpen(false)}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2 rounded-xl text-base font-medium transition-colors",
-                  location === item.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-white/5"
+                  location === item.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted/50"
                 )}
               >
                 <item.icon className="h-5 w-5" />

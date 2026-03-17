@@ -37,8 +37,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["favicon.png", "icon-192.png", "icon-512.png"],
       manifest: {
-        name: "TenderWatch — Ninno Entertainment",
-        short_name: "TenderWatch",
+        name: "NinnoRadar — Ninno Entertainment",
+        short_name: "NinnoRadar",
         description: "SA government tender aggregator for Ninno Entertainment",
         theme_color: "#0a0a0a",
         background_color: "#0a0a0a",
