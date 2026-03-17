@@ -4,6 +4,7 @@ import { sendNewTenderAlert } from "./email";
 
 const OCDS_BASE_URL = "https://ocds-api.etenders.gov.za";
 const MAX_PAGES = 10;
+const LOOKBACK_DAYS = 30;
 
 interface OcdsRelease {
   ocid?: string;
@@ -31,7 +32,14 @@ interface OcdsApiResponse {
   links?: {
     next?: string;
   };
-  next?: string;
+}
+
+function buildFirstPageUrl(): string {
+  const now = new Date();
+  const from = new Date(now.getTime() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
+  const dateFrom = from.toISOString().slice(0, 10);
+  const dateTo = now.toISOString().slice(0, 10);
+  return `${OCDS_BASE_URL}/api/OCDSReleases?PageNumber=1&PageSize=100&dateFrom=${dateFrom}&dateTo=${dateTo}`;
 }
 
 async function getActiveKeywords(): Promise<string[]> {
@@ -70,7 +78,9 @@ async function processRelease(
 
   const tenderNumber = tender.id || release.ocid || `OCDS-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const issuingAuthority = tender.procuringEntity?.name || "Unknown";
-  const sourceUrl = tender.documents?.[0]?.url || OCDS_BASE_URL;
+  const sourceUrl =
+    tender.documents?.[0]?.url ||
+    `https://www.etenders.gov.za/home/TenderOpportunities?type=1`;
   const publishedAt = tender.tenderPeriod?.startDate
     ? new Date(tender.tenderPeriod.startDate)
     : new Date();
@@ -123,11 +133,15 @@ async function fetchPage(url: string): Promise<OcdsApiResponse | null> {
   try {
     const response = await fetch(url, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(45000),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      console.warn(`OCDS API returned ${response.status} for ${url}`);
+      return null;
+    }
     return (await response.json()) as OcdsApiResponse;
-  } catch {
+  } catch (err) {
+    console.error(`Failed to fetch ${url}:`, err);
     return null;
   }
 }
@@ -146,7 +160,7 @@ export async function pollTenders(): Promise<{
   let updatedCount = 0;
 
   try {
-    let pageUrl: string | null = `${OCDS_BASE_URL}/api/v1/releases?page=1&pageSize=100`;
+    let pageUrl: string | null = buildFirstPageUrl();
     let pageNum = 0;
 
     while (pageUrl && pageNum < MAX_PAGES) {
@@ -155,12 +169,10 @@ export async function pollTenders(): Promise<{
 
       const data = await fetchPage(pageUrl);
       if (!data) {
-        console.warn(`Failed to fetch page ${pageNum}, falling back to per-keyword search`);
-        const fallbackResult = await pollFallbackApi(keywords);
         return {
-          newTenders: newCount + fallbackResult.newTenders,
-          updatedTenders: updatedCount + fallbackResult.updatedTenders,
-          message: fallbackResult.message,
+          newTenders: newCount,
+          updatedTenders: updatedCount,
+          message: `Poll stopped at page ${pageNum}: API unreachable. ${newCount} new, ${updatedCount} updated so far.`,
         };
       }
 
@@ -173,7 +185,7 @@ export async function pollTenders(): Promise<{
         if (result.isUpdated) updatedCount++;
       }
 
-      const nextLink = data.links?.next || data.next;
+      const nextLink = data.links?.next;
       if (nextLink && releases.length > 0) {
         pageUrl = nextLink.startsWith("http") ? nextLink : `${OCDS_BASE_URL}${nextLink}`;
       } else {
@@ -181,70 +193,17 @@ export async function pollTenders(): Promise<{
       }
     }
   } catch (err) {
-    console.error("OCDS API error, trying fallback:", err);
-    try {
-      const fallbackResult = await pollFallbackApi(keywords);
-      return {
-        newTenders: newCount + fallbackResult.newTenders,
-        updatedTenders: updatedCount + fallbackResult.updatedTenders,
-        message: fallbackResult.message,
-      };
-    } catch {
-      return {
-        newTenders: newCount,
-        updatedTenders: updatedCount,
-        message: `Primary and fallback API failed: ${String(err)}`,
-      };
-    }
+    console.error("OCDS poll error:", err);
+    return {
+      newTenders: newCount,
+      updatedTenders: updatedCount,
+      message: `Poll error: ${String(err)}. ${newCount} new, ${updatedCount} updated.`,
+    };
   }
 
   return {
     newTenders: newCount,
     updatedTenders: updatedCount,
     message: `Poll complete. ${newCount} new, ${updatedCount} updated.`,
-  };
-}
-
-async function pollFallbackApi(keywords: string[]): Promise<{
-  newTenders: number;
-  updatedTenders: number;
-  message: string;
-}> {
-  let newCount = 0;
-  let updatedCount = 0;
-
-  const uniqueKeywords = [...new Set(keywords.map(k => k.toLowerCase()))].slice(0, 5);
-
-  for (const keyword of uniqueKeywords) {
-    let pageUrl: string | null = `${OCDS_BASE_URL}/api/v1/releases?search=${encodeURIComponent(keyword)}&page=1&pageSize=20`;
-    let pageNum = 0;
-
-    while (pageUrl && pageNum < 3) {
-      pageNum++;
-      const data = await fetchPage(pageUrl);
-      if (!data) break;
-
-      const releases = data.releases || [];
-      if (releases.length === 0) break;
-
-      for (const release of releases) {
-        const result = await processRelease(release, keywords);
-        if (result.isNew) newCount++;
-        if (result.isUpdated) updatedCount++;
-      }
-
-      const nextLink = data.links?.next || data.next;
-      if (nextLink && releases.length > 0) {
-        pageUrl = nextLink.startsWith("http") ? nextLink : `${OCDS_BASE_URL}${nextLink}`;
-      } else {
-        pageUrl = null;
-      }
-    }
-  }
-
-  return {
-    newTenders: newCount,
-    updatedTenders: updatedCount,
-    message: `Fallback poll complete. ${newCount} new, ${updatedCount} updated.`,
   };
 }
