@@ -1,5 +1,5 @@
 import { db, keywordSetsTable, tendersTable } from "@workspace/db";
-import { sql, inArray } from "drizzle-orm";
+import { sql, inArray, eq } from "drizzle-orm";
 
 const REMOVED_BROAD_KEYWORDS = [
   "AV",
@@ -141,8 +141,19 @@ export async function seedDefaultKeywords(): Promise<void> {
         active: true,
       });
       console.log("Seeded default keyword set: Stage, Sound & AV");
+    } else {
+      const updated = await db
+        .update(keywordSetsTable)
+        .set({ keywords: DEFAULT_KEYWORDS, updatedAt: new Date() })
+        .where(eq(keywordSetsTable.active, true))
+        .returning({ id: keywordSetsTable.id });
+      if (updated.length > 0) {
+        console.log(
+          `Synced active keyword set (id=${updated[0].id}) with ${DEFAULT_KEYWORDS.length} keywords`
+        );
+      }
     }
   } catch (err) {
-    console.error("Failed to seed default keywords:", err);
+    console.error("Failed to seed/sync default keywords:", err);
   }
 }
