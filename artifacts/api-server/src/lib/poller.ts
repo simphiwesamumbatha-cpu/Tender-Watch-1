@@ -4,8 +4,9 @@ import { sendNewTenderAlert } from "./email";
 import { matchesKeywords } from "./keywords";
 
 const OCDS_BASE_URL = "https://ocds-api.etenders.gov.za";
-const MAX_PAGES = 10;
-const LOOKBACK_DAYS = 30;
+const MAX_PAGES = 20;
+const LOOKBACK_DAYS = 60;
+const PAGE_SIZE = 50;
 
 interface OcdsRelease {
   ocid?: string;
@@ -40,7 +41,7 @@ function buildFirstPageUrl(): string {
   const from = new Date(now.getTime() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
   const dateFrom = from.toISOString().slice(0, 10);
   const dateTo = now.toISOString().slice(0, 10);
-  return `${OCDS_BASE_URL}/api/OCDSReleases?PageNumber=1&PageSize=100&dateFrom=${dateFrom}&dateTo=${dateTo}`;
+  return `${OCDS_BASE_URL}/api/OCDSReleases?PageNumber=1&PageSize=${PAGE_SIZE}&dateFrom=${dateFrom}&dateTo=${dateTo}`;
 }
 
 async function getActiveKeywords(): Promise<string[]> {

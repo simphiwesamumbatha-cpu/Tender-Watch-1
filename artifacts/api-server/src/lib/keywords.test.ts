@@ -16,6 +16,10 @@ const cases: Case[] = [
   { desc: "generator hire matches", text: "Generator hire for outdoor music festival", kw: ["generator hire"], want: ["generator hire"] },
   { desc: "mixing console matches", text: "Purchase of mixing console and amplifier", kw: ["mixing console", "amplifier"], want: ["mixing console", "amplifier"] },
   { desc: "no match returns empty", text: "Repair of municipal roads and stormwater drains", kw: ["stage", "sound", "lighting"], want: [] },
+  { desc: "ceremony matches event tender", text: "Hire of equipment for award ceremony and gala dinner", kw: ["ceremony", "gala"], want: ["ceremony", "gala"] },
+  { desc: "decorations matches event tender", text: "TENT, STAGE, GENERATOR, DECORATIONS, CATERING for provincial awareness event", kw: ["decorations", "ceremony", "stage"], want: ["decorations", "stage"] },
+  { desc: "event services matches service-oriented tender", text: "Appointment of service provider for entertainment services and event catering", kw: ["event services", "entertainment services", "event catering"], want: ["entertainment services", "event catering"] },
+  { desc: "stage hire matches hire tender", text: "Request for quotation: stage hire and sound hire for youth day celebrations", kw: ["stage hire", "sound hire"], want: ["stage hire", "sound hire"] },
 ];
 
 let passed = 0;
