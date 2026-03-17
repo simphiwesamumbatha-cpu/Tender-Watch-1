@@ -19,9 +19,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             "bg-gradient-to-br from-primary to-[#a30000] text-primary-foreground btn-glow hover:translate-y-[-1px]": variant === "default",
             "bg-gradient-to-br from-accent to-[#b09038] text-accent-foreground shadow-lg hover:shadow-accent/40 hover:translate-y-[-1px]": variant === "accent",
             "bg-destructive text-destructive-foreground hover:bg-destructive/90": variant === "destructive",
-            "border border-white/10 bg-transparent hover:bg-white/5 hover:border-white/20": variant === "outline",
+            "border border-border bg-transparent hover:bg-muted/50 hover:border-border": variant === "outline",
             "bg-secondary text-secondary-foreground hover:bg-secondary/80": variant === "secondary",
-            "hover:bg-white/5 hover:text-foreground": variant === "ghost",
+            "hover:bg-muted/50 hover:text-foreground": variant === "ghost",
             "text-primary underline-offset-4 hover:underline": variant === "link",
             "h-10 px-4 py-2": size === "default",
             "h-9 rounded-lg px-3": size === "sm",
@@ -46,7 +46,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <input
         type={type}
         className={cn(
-          "flex h-10 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-foreground shadow-inner transition-all file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-10 w-full rounded-xl border border-border bg-input px-3 py-2 text-sm text-foreground shadow-inner transition-all file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         ref={ref}

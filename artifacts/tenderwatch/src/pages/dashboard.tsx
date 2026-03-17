@@ -201,7 +201,7 @@ export default function Dashboard() {
           href={info.row.original.sourceUrl} 
           target="_blank" 
           rel="noopener noreferrer"
-          className="p-2 inline-flex hover:bg-white/10 rounded-lg text-muted-foreground hover:text-primary transition-colors"
+          className="p-2 inline-flex hover:bg-muted/50 rounded-lg text-muted-foreground hover:text-primary transition-colors"
         >
           <ExternalLink className="w-4 h-4" />
         </a>
@@ -306,8 +306,8 @@ export default function Dashboard() {
       </div>
 
       {/* Toolbar & Table */}
-      <Card className="overflow-hidden border-white/5">
-        <div className="p-4 border-b border-white/5 bg-white/[0.02] space-y-3">
+      <Card className="overflow-hidden border-border/40">
+        <div className="p-4 border-b border-border/40 bg-muted/20 space-y-3">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex flex-1 flex-col sm:flex-row gap-3">
               <div className="relative max-w-xs w-full">
@@ -322,7 +322,7 @@ export default function Dashboard() {
               <select
                 value={filters.status || ""}
                 onChange={e => setFilters(f => ({ ...f, status: (e.target.value || undefined) as ListTendersParams["status"], page: 1 }))}
-                className="bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none h-10 min-w-[140px]"
+                className="bg-input border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none h-10 min-w-[140px]"
               >
                 <option value="">All Statuses</option>
                 <option value="new">New</option>
@@ -360,7 +360,7 @@ export default function Dashboard() {
           </div>
 
           {showFilters && (
-            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3 pt-2 border-t border-white/5 flex-wrap">
+            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3 pt-2 border-t border-border/40 flex-wrap">
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">Issuing Authority</label>
                 <Input 
@@ -419,7 +419,7 @@ export default function Dashboard() {
             </div>
           ) : tenders.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-16 text-center">
-              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
+              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
                 <Search className="w-8 h-8 text-muted-foreground" />
               </div>
               <h3 className="text-xl font-bold">No tenders found</h3>
@@ -427,7 +427,7 @@ export default function Dashboard() {
             </div>
           ) : (
             <table className="w-full text-sm text-left">
-              <thead className="text-xs uppercase bg-black/20 text-muted-foreground border-b border-white/5">
+              <thead className="text-xs uppercase bg-muted/30 text-muted-foreground border-b border-border/40">
                 {table.getHeaderGroups().map(headerGroup => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map(header => (
@@ -438,9 +438,9 @@ export default function Dashboard() {
                   </tr>
                 ))}
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-border/40">
                 {table.getRowModel().rows.map(row => (
-                  <tr key={row.id} className="hover:bg-white/[0.02] transition-colors group">
+                  <tr key={row.id} className="hover:bg-muted/20 transition-colors group">
                     {row.getVisibleCells().map(cell => (
                       <td key={cell.id} className="px-6 py-4 align-top">
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -454,7 +454,7 @@ export default function Dashboard() {
         </div>
         
         {tendersData && tendersData.totalPages > 1 && (
-          <div className="p-4 border-t border-white/5 flex items-center justify-between text-sm text-muted-foreground bg-black/20">
+          <div className="p-4 border-t border-border/40 flex items-center justify-between text-sm text-muted-foreground bg-muted/20">
             <div>
               Showing page {tendersData.page} of {tendersData.totalPages} ({tendersData.total} total)
             </div>

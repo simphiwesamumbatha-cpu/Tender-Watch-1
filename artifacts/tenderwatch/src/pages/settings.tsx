@@ -91,7 +91,7 @@ function KeywordSetCard({
             <Badge
               key={kw}
               variant="outline"
-              className="bg-black/40 py-1 pl-3 pr-1.5 text-sm font-medium border-white/10 gap-1 group hover:border-destructive/30 transition-colors"
+              className="bg-muted py-1 pl-3 pr-1.5 text-sm font-medium border-border/40 gap-1 group hover:border-destructive/30 transition-colors"
             >
               {kw}
               <button
@@ -177,7 +177,7 @@ export default function Settings() {
         {isLoading ? (
           <div className="text-muted-foreground">Loading configurations...</div>
         ) : !keywordSets || keywordSets.length === 0 ? (
-          <div className="p-8 text-center bg-white/5 rounded-2xl border border-white/10 text-muted-foreground">
+          <div className="p-8 text-center bg-muted/30 rounded-2xl border border-border/40 text-muted-foreground">
             No keyword sets configured yet. Add your first one below.
           </div>
         ) : (
