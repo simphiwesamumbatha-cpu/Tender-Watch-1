@@ -20,13 +20,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img
-              src={`${import.meta.env.BASE_URL}images/logo.png`}
-              alt="Ninno Entertainment"
-              className="h-9 w-auto object-contain"
-            />
-            <Link href="/" className="font-display font-bold text-xl tracking-tight text-foreground hover:opacity-80 transition-opacity">
-              Ninno<span className="text-primary">Radar</span>
+            <Link href="/">
+              <img
+                src={`${import.meta.env.BASE_URL}images/logo.png`}
+                alt="Ninno Entertainment"
+                className="h-12 w-auto object-contain hover:opacity-80 transition-opacity"
+              />
             </Link>
           </div>
 
