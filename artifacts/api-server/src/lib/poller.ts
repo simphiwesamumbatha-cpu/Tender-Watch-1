@@ -1,6 +1,7 @@
 import { db, tendersTable, keywordSetsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { sendNewTenderAlert } from "./email";
+import { matchesKeywords } from "./keywords";
 
 const OCDS_BASE_URL = "https://ocds-api.etenders.gov.za";
 const MAX_PAGES = 10;
@@ -55,15 +56,6 @@ async function getActiveKeywords(): Promise<string[]> {
     }
   }
   return allKeywords;
-}
-
-function matchesKeywords(text: string, keywords: string[]): string[] {
-  const lower = text.toLowerCase();
-  return keywords.filter((kw) => {
-    const escaped = kw.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const pattern = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "i");
-    return pattern.test(lower);
-  });
 }
 
 async function processRelease(

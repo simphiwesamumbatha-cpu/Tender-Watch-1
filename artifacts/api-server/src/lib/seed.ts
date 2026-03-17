@@ -1,6 +1,20 @@
 import { db, keywordSetsTable, tendersTable } from "@workspace/db";
 import { sql, inArray } from "drizzle-orm";
 
+const REMOVED_BROAD_KEYWORDS = [
+  "AV",
+  "staging",
+  "video",
+  "video production",
+  "speaker",
+  "performance",
+  "broadcast",
+  "production",
+  "event management",
+  "events",
+  "entertainment",
+];
+
 const DEFAULT_KEYWORDS = [
   "stage",
   "stage lighting",
@@ -53,6 +67,29 @@ const DEMO_TENDER_NUMBERS = [
   "MP-GEN-2026-077",
   "SCM-2026-0342",
 ];
+
+export async function purgeRemovedKeywordTenders(): Promise<void> {
+  try {
+    const removed = REMOVED_BROAD_KEYWORDS.map((k) => k.toLowerCase());
+    const rows = await db
+      .select({ tenderNumber: tendersTable.tenderNumber, keywordsMatched: tendersTable.keywordsMatched })
+      .from(tendersTable);
+
+    const toDelete = rows
+      .filter((row) => {
+        const matched = (row.keywordsMatched ?? []).map((k: string) => k.toLowerCase());
+        return matched.length > 0 && matched.every((k) => removed.includes(k));
+      })
+      .map((row) => row.tenderNumber);
+
+    if (toDelete.length > 0) {
+      await db.delete(tendersTable).where(inArray(tendersTable.tenderNumber, toDelete));
+      console.log(`Purged ${toDelete.length} tenders matched only by removed broad keywords`);
+    }
+  } catch (err) {
+    console.error("Failed to purge stale keyword tenders:", err);
+  }
+}
 
 export async function purgeDemoTenders(): Promise<void> {
   try {
