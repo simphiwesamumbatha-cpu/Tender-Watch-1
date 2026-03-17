@@ -20,8 +20,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3">
             <img 
               src={`${import.meta.env.BASE_URL}images/logo.png`} 
-              alt="TenderWatch Logo" 
-              className="h-8 w-8 object-contain"
+              alt="Ninno Entertainment" 
+              className="h-9 w-auto object-contain"
             />
             <Link href="/" className="font-display font-bold text-xl tracking-tight text-white hover:opacity-80 transition-opacity">
               Tender<span className="text-primary">Watch</span>
