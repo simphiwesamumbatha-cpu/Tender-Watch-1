@@ -1,6 +1,6 @@
 import app from "./app";
 import { startCronJobs } from "./lib/cron";
-import { seedDefaultKeywords } from "./lib/seed";
+import { seedDefaultKeywords, purgeDemoTenders } from "./lib/seed";
 
 const rawPort = process.env["PORT"];
 
@@ -18,6 +18,7 @@ if (Number.isNaN(port) || port <= 0) {
 
 app.listen(port, async () => {
   console.log(`Server listening on port ${port}`);
+  await purgeDemoTenders();
   await seedDefaultKeywords();
   startCronJobs();
 });
