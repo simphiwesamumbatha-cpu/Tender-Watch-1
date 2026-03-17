@@ -228,3 +228,212 @@ export const ExportTendersQueryParams = zod.object({
   dateFrom: zod.coerce.string().optional(),
   dateTo: zod.coerce.string().optional(),
 });
+
+/**
+ * @summary List all bids
+ */
+export const ListBidsResponseItem = zod.object({
+  id: zod.string().uuid(),
+  tenderId: zod.string().uuid().nullish(),
+  tender: zod
+    .object({
+      id: zod.string().uuid(),
+      tenderNumber: zod.string(),
+      title: zod.string(),
+    })
+    .nullish(),
+  name: zod.string(),
+  notes: zod.string().nullish(),
+  overheadPercent: zod.string(),
+  markupPercent: zod.string(),
+  includeVat: zod.boolean(),
+  status: zod.enum(["draft", "finalized"]),
+  total: zod.number(),
+  lineItemCount: zod.number(),
+  createdAt: zod.date(),
+  updatedAt: zod.date(),
+});
+export const ListBidsResponse = zod.array(ListBidsResponseItem);
+
+/**
+ * @summary Create a new bid
+ */
+
+export const createBidBodyOverheadPercentDefault = `10.00`;
+export const createBidBodyMarkupPercentDefault = `15.00`;
+export const createBidBodyIncludeVatDefault = true;
+
+export const CreateBidBody = zod.object({
+  name: zod.string().min(1),
+  tenderId: zod.string().uuid().nullish(),
+  notes: zod.string().nullish(),
+  overheadPercent: zod.string().default(createBidBodyOverheadPercentDefault),
+  markupPercent: zod.string().default(createBidBodyMarkupPercentDefault),
+  includeVat: zod.boolean().default(createBidBodyIncludeVatDefault),
+  status: zod.enum(["draft", "finalized"]).optional(),
+});
+
+/**
+ * @summary Get a bid with its line items
+ */
+export const GetBidParams = zod.object({
+  id: zod.coerce.string().uuid(),
+});
+
+export const GetBidResponse = zod
+  .object({
+    id: zod.string().uuid(),
+    tenderId: zod.string().uuid().nullish(),
+    tender: zod
+      .object({
+        id: zod.string().uuid(),
+        tenderNumber: zod.string(),
+        title: zod.string(),
+      })
+      .nullish(),
+    name: zod.string(),
+    notes: zod.string().nullish(),
+    overheadPercent: zod.string(),
+    markupPercent: zod.string(),
+    includeVat: zod.boolean(),
+    status: zod.enum(["draft", "finalized"]),
+    total: zod.number(),
+    lineItemCount: zod.number(),
+    createdAt: zod.date(),
+    updatedAt: zod.date(),
+  })
+  .and(
+    zod.object({
+      lineItems: zod.array(
+        zod.object({
+          id: zod.string().uuid(),
+          bidId: zod.string().uuid(),
+          category: zod.string(),
+          description: zod.string(),
+          quantity: zod.string(),
+          unitPrice: zod.string(),
+          sortOrder: zod.number(),
+          createdAt: zod.date(),
+        }),
+      ),
+    }),
+  );
+
+/**
+ * @summary Update a bid
+ */
+export const UpdateBidParams = zod.object({
+  id: zod.coerce.string().uuid(),
+});
+
+export const UpdateBidBody = zod.object({
+  name: zod.string().min(1).optional(),
+  tenderId: zod.string().uuid().nullish(),
+  notes: zod.string().nullish(),
+  overheadPercent: zod.string().optional(),
+  markupPercent: zod.string().optional(),
+  includeVat: zod.boolean().optional(),
+  status: zod.enum(["draft", "finalized"]).optional(),
+});
+
+export const UpdateBidResponse = zod
+  .object({
+    id: zod.string().uuid(),
+    tenderId: zod.string().uuid().nullish(),
+    tender: zod
+      .object({
+        id: zod.string().uuid(),
+        tenderNumber: zod.string(),
+        title: zod.string(),
+      })
+      .nullish(),
+    name: zod.string(),
+    notes: zod.string().nullish(),
+    overheadPercent: zod.string(),
+    markupPercent: zod.string(),
+    includeVat: zod.boolean(),
+    status: zod.enum(["draft", "finalized"]),
+    total: zod.number(),
+    lineItemCount: zod.number(),
+    createdAt: zod.date(),
+    updatedAt: zod.date(),
+  })
+  .and(
+    zod.object({
+      lineItems: zod.array(
+        zod.object({
+          id: zod.string().uuid(),
+          bidId: zod.string().uuid(),
+          category: zod.string(),
+          description: zod.string(),
+          quantity: zod.string(),
+          unitPrice: zod.string(),
+          sortOrder: zod.number(),
+          createdAt: zod.date(),
+        }),
+      ),
+    }),
+  );
+
+/**
+ * @summary Delete a bid and all its line items
+ */
+export const DeleteBidParams = zod.object({
+  id: zod.coerce.string().uuid(),
+});
+
+/**
+ * @summary Add a line item to a bid
+ */
+export const AddBidLineItemParams = zod.object({
+  id: zod.coerce.string().uuid(),
+});
+
+export const addBidLineItemBodyCategoryDefault = `Other`;
+export const addBidLineItemBodyDescriptionDefault = ``;
+export const addBidLineItemBodyQuantityDefault = `1`;
+export const addBidLineItemBodyUnitPriceDefault = `0`;
+export const addBidLineItemBodySortOrderDefault = 0;
+
+export const AddBidLineItemBody = zod.object({
+  category: zod.string().default(addBidLineItemBodyCategoryDefault),
+  description: zod.string().default(addBidLineItemBodyDescriptionDefault),
+  quantity: zod.string().default(addBidLineItemBodyQuantityDefault),
+  unitPrice: zod.string().default(addBidLineItemBodyUnitPriceDefault),
+  sortOrder: zod.number().default(addBidLineItemBodySortOrderDefault),
+});
+
+/**
+ * @summary Update a line item (scoped to the parent bid)
+ */
+export const UpdateBidLineItemParams = zod.object({
+  id: zod.coerce.string().uuid(),
+  itemId: zod.coerce.string().uuid(),
+});
+
+export const UpdateBidLineItemBody = zod.object({
+  category: zod.string().optional(),
+  description: zod.string().optional(),
+  quantity: zod.string().optional(),
+  unitPrice: zod.string().optional(),
+  sortOrder: zod.number().optional(),
+});
+
+export const UpdateBidLineItemResponse = zod.object({
+  id: zod.string().uuid(),
+  bidId: zod.string().uuid(),
+  category: zod.string(),
+  description: zod.string(),
+  quantity: zod.string(),
+  unitPrice: zod.string(),
+  sortOrder: zod.number(),
+  createdAt: zod.date(),
+});
+
+/**
+ * @summary Delete a line item (scoped to the parent bid)
+ */
+export const DeleteBidLineItemParams = zod.object({
+  id: zod.coerce.string().uuid(),
+  itemId: zod.coerce.string().uuid(),
+});

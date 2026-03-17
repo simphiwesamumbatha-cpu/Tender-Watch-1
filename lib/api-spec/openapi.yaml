@@ -16,6 +16,8 @@ tags:
     description: Keyword set operations
   - name: polling
     description: Tender polling operations
+  - name: bids
+    description: Bid/quote calculator operations
 paths:
   /healthz:
     get:
@@ -248,6 +250,180 @@ paths:
             text/csv:
               schema:
                 type: string
+  /bids:
+    get:
+      operationId: listBids
+      tags: [bids]
+      summary: List all bids
+      responses:
+        "200":
+          description: List of bids with totals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BidSummary"
+    post:
+      operationId: createBid
+      tags: [bids]
+      summary: Create a new bid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBidBody"
+      responses:
+        "201":
+          description: Created bid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BidDetail"
+  /bids/{id}:
+    get:
+      operationId: getBid
+      tags: [bids]
+      summary: Get a bid with its line items
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Bid with line items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BidDetail"
+        "404":
+          description: Bid not found
+    patch:
+      operationId: updateBid
+      tags: [bids]
+      summary: Update a bid
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBidBody"
+      responses:
+        "200":
+          description: Updated bid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BidDetail"
+        "404":
+          description: Bid not found
+    delete:
+      operationId: deleteBid
+      tags: [bids]
+      summary: Delete a bid and all its line items
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Bid not found
+  /bids/{id}/items:
+    post:
+      operationId: addBidLineItem
+      tags: [bids]
+      summary: Add a line item to a bid
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBidLineItemBody"
+      responses:
+        "201":
+          description: Created line item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BidLineItem"
+  /bids/{id}/items/{itemId}:
+    patch:
+      operationId: updateBidLineItem
+      tags: [bids]
+      summary: Update a line item (scoped to the parent bid)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBidLineItemBody"
+      responses:
+        "200":
+          description: Updated line item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BidLineItem"
+        "404":
+          description: Line item not found
+    delete:
+      operationId: deleteBidLineItem
+      tags: [bids]
+      summary: Delete a line item (scoped to the parent bid)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Line item not found
 components:
   schemas:
     HealthStatus:
@@ -397,3 +573,201 @@ components:
         - newTenders
         - updatedTenders
         - message
+    BidStatus:
+      type: string
+      enum: [draft, finalized]
+    BidLineItemCategory:
+      type: string
+      enum:
+        - "Stage & Rigging"
+        - "Sound & Audio"
+        - Lighting
+        - "LED & AV"
+        - "Power & Generators"
+        - "Transport & Logistics"
+        - "Labour & Crew"
+        - "Décor & Draping"
+        - Subcontractors
+        - Consumables
+        - Other
+    BidLineItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        bidId:
+          type: string
+          format: uuid
+        category:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: string
+        unitPrice:
+          type: string
+        sortOrder:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - bidId
+        - category
+        - description
+        - quantity
+        - unitPrice
+        - sortOrder
+        - createdAt
+    BidTenderRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenderNumber:
+          type: string
+        title:
+          type: string
+      required:
+        - id
+        - tenderNumber
+        - title
+    BidSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenderId:
+          type: string
+          format: uuid
+          nullable: true
+        tender:
+          $ref: "#/components/schemas/BidTenderRef"
+          nullable: true
+        name:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        overheadPercent:
+          type: string
+        markupPercent:
+          type: string
+        includeVat:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/BidStatus"
+        total:
+          type: number
+        lineItemCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - overheadPercent
+        - markupPercent
+        - includeVat
+        - status
+        - total
+        - lineItemCount
+        - createdAt
+        - updatedAt
+    BidDetail:
+      allOf:
+        - $ref: "#/components/schemas/BidSummary"
+        - type: object
+          properties:
+            lineItems:
+              type: array
+              items:
+                $ref: "#/components/schemas/BidLineItem"
+          required:
+            - lineItems
+    CreateBidBody:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        tenderId:
+          type: string
+          format: uuid
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        overheadPercent:
+          type: string
+          default: "10.00"
+        markupPercent:
+          type: string
+          default: "15.00"
+        includeVat:
+          type: boolean
+          default: true
+        status:
+          $ref: "#/components/schemas/BidStatus"
+      required:
+        - name
+    UpdateBidBody:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        tenderId:
+          type: string
+          format: uuid
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        overheadPercent:
+          type: string
+        markupPercent:
+          type: string
+        includeVat:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/BidStatus"
+    CreateBidLineItemBody:
+      type: object
+      properties:
+        category:
+          type: string
+          default: Other
+        description:
+          type: string
+          default: ""
+        quantity:
+          type: string
+          default: "1"
+        unitPrice:
+          type: string
+          default: "0"
+        sortOrder:
+          type: integer
+          default: 0
+    UpdateBidLineItemBody:
+      type: object
+      properties:
+        category:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: string
+        unitPrice:
+          type: string
+        sortOrder:
+          type: integer

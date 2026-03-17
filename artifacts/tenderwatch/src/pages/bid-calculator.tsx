@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useLocation, Link } from "wouter";
-import { ArrowLeft, Plus, Trash2, ChevronDown, CheckCircle2, FileEdit, Save } from "lucide-react";
+import { useLocation } from "wouter";
+import { ArrowLeft, Plus, Trash2, ChevronDown, CheckCircle2, FileEdit, Link2, Link2Off } from "lucide-react";
 import { Button, Input } from "@/components/ui/core";
 import {
   useBid,
@@ -13,6 +13,7 @@ import {
 } from "@/hooks/use-bids";
 import type { BidLineItem } from "@/hooks/use-bids";
 import { useToast } from "@/hooks/use-toast";
+import { useListTenders } from "@workspace/api-client-react";
 
 function formatZAR(value: number) {
   return new Intl.NumberFormat("en-ZA", {
@@ -162,6 +163,8 @@ export default function BidCalculator({ bidId }: BidCalculatorProps) {
   const updateItem = useUpdateLineItem(bidId);
   const deleteItem = useDeleteLineItem(bidId);
   const { toast } = useToast();
+  const { data: tendersData } = useListTenders({ limit: 100 });
+  const tenders = tendersData?.data ?? [];
 
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
@@ -170,6 +173,7 @@ export default function BidCalculator({ bidId }: BidCalculatorProps) {
   const [includeVat, setIncludeVat] = useState(true);
   const [status, setStatus] = useState<"draft" | "finalized">("draft");
   const [saving, setSaving] = useState(false);
+  const [showTenderPicker, setShowTenderPicker] = useState(false);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -321,14 +325,59 @@ export default function BidCalculator({ bidId }: BidCalculatorProps) {
               {status === "finalized" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <FileEdit className="h-3.5 w-3.5" />}
               {status === "finalized" ? "Finalized" : "Draft"}
             </button>
-            {/* Linked tender */}
-            {bid.tender && (
-              <div className="text-right">
-                <div className="text-xs text-muted-foreground">Linked tender</div>
-                <div className="text-sm font-medium text-foreground">{bid.tender.tenderNumber}</div>
-                <div className="text-xs text-muted-foreground line-clamp-1 max-w-[200px]">{bid.tender.title}</div>
-              </div>
-            )}
+            {/* Tender Link */}
+            <div className="text-right">
+              {bid.tender ? (
+                <div className="space-y-1">
+                  <div className="text-xs text-muted-foreground">Linked tender</div>
+                  <div className="text-sm font-medium text-foreground">{bid.tender.tenderNumber}</div>
+                  <div className="text-xs text-muted-foreground line-clamp-1 max-w-[200px]">{bid.tender.title}</div>
+                  <button
+                    onClick={() => { saveHeader({ tenderId: null }); }}
+                    className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1 ml-auto transition-colors"
+                  >
+                    <Link2Off className="h-3 w-3" /> Unlink
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowTenderPicker((v) => !v)}
+                  className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors border border-border/50 rounded-lg px-2 py-1 hover:border-primary/50"
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  Link to tender
+                </button>
+              )}
+              {showTenderPicker && !bid.tender && (
+                <div className="mt-2 w-64 bg-card border border-border rounded-xl shadow-lg overflow-hidden z-10 relative">
+                  <div className="max-h-56 overflow-y-auto">
+                    {tenders.length === 0 ? (
+                      <div className="px-3 py-4 text-xs text-muted-foreground text-center">No tenders found</div>
+                    ) : (
+                      tenders.map((t) => (
+                        <button
+                          key={t.id}
+                          onClick={() => {
+                            saveHeader({ tenderId: t.id });
+                            setShowTenderPicker(false);
+                          }}
+                          className="w-full text-left px-3 py-2 hover:bg-muted/50 transition-colors border-b border-border/20 last:border-0"
+                        >
+                          <div className="text-xs font-medium text-foreground">{t.tenderNumber}</div>
+                          <div className="text-xs text-muted-foreground line-clamp-1">{t.title}</div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                  <button
+                    onClick={() => setShowTenderPicker(false)}
+                    className="w-full text-xs text-muted-foreground py-1.5 border-t border-border/40 hover:bg-muted/30 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

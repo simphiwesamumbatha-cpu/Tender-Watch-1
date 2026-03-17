@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Plus, Calculator, Trash2, ExternalLink, FileText } from "lucide-react";
+import { Plus, Calculator, Trash2, FileText, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/core";
-import { useBids, useCreateBid, useDeleteBid, computeBidTotals } from "@/hooks/use-bids";
-import type { BidLineItem } from "@/hooks/use-bids";
+import { useBids, useCreateBid, useDeleteBid } from "@/hooks/use-bids";
 
 function formatZAR(value: number) {
   return new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", minimumFractionDigits: 2 }).format(value);
@@ -150,14 +149,23 @@ export default function BidsPage() {
                       {bid.lineItemCount ?? 0} item{(bid.lineItemCount ?? 0) !== 1 ? "s" : ""}
                     </td>
                     <td className="px-4 py-4">
-                      <button
-                        onClick={(e) => handleDelete(bid.id, e)}
-                        disabled={deletingId === bid.id}
-                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                        title="Delete bid"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); navigate(`/bids/${bid.id}`); }}
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                          title="Edit bid"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={(e) => handleDelete(bid.id, e)}
+                          disabled={deletingId === bid.id}
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                          title="Delete bid"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

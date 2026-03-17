@@ -6,6 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./bidDetail";
+export * from "./bidLineItem";
+export * from "./bidLineItemCategory";
+export * from "./bidStatus";
+export * from "./bidSummary";
+export * from "./bidTenderRef";
+export * from "./createBidBody";
+export * from "./createBidLineItemBody";
 export * from "./createKeywordSetBody";
 export * from "./exportTendersParams";
 export * from "./healthStatus";
@@ -17,5 +25,7 @@ export * from "./pollResult";
 export * from "./tender";
 export * from "./tenderListResponse";
 export * from "./tenderStatus";
+export * from "./updateBidBody";
+export * from "./updateBidLineItemBody";
 export * from "./updateKeywordSetBody";
 export * from "./updateTenderStatusBody";

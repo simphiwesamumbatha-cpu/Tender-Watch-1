@@ -74,6 +74,105 @@ export interface PollResult {
   message: string;
 }
 
+export type BidStatus = (typeof BidStatus)[keyof typeof BidStatus];
+
+export const BidStatus = {
+  draft: "draft",
+  finalized: "finalized",
+} as const;
+
+export type BidLineItemCategory =
+  (typeof BidLineItemCategory)[keyof typeof BidLineItemCategory];
+
+export const BidLineItemCategory = {
+  "Stage_&_Rigging": "Stage & Rigging",
+  "Sound_&_Audio": "Sound & Audio",
+  Lighting: "Lighting",
+  "LED_&_AV": "LED & AV",
+  "Power_&_Generators": "Power & Generators",
+  "Transport_&_Logistics": "Transport & Logistics",
+  "Labour_&_Crew": "Labour & Crew",
+  "Décor_&_Draping": "Décor & Draping",
+  Subcontractors: "Subcontractors",
+  Consumables: "Consumables",
+  Other: "Other",
+} as const;
+
+export interface BidLineItem {
+  id: string;
+  bidId: string;
+  category: string;
+  description: string;
+  quantity: string;
+  unitPrice: string;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface BidTenderRef {
+  id: string;
+  tenderNumber: string;
+  title: string;
+}
+
+export interface BidSummary {
+  id: string;
+  tenderId?: string | null;
+  tender?: BidTenderRef | null;
+  name: string;
+  notes?: string | null;
+  overheadPercent: string;
+  markupPercent: string;
+  includeVat: boolean;
+  status: BidStatus;
+  total: number;
+  lineItemCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type BidDetail = BidSummary & {
+  lineItems: BidLineItem[];
+};
+
+export interface CreateBidBody {
+  /** @minLength 1 */
+  name: string;
+  tenderId?: string | null;
+  notes?: string | null;
+  overheadPercent?: string;
+  markupPercent?: string;
+  includeVat?: boolean;
+  status?: BidStatus;
+}
+
+export interface UpdateBidBody {
+  /** @minLength 1 */
+  name?: string;
+  tenderId?: string | null;
+  notes?: string | null;
+  overheadPercent?: string;
+  markupPercent?: string;
+  includeVat?: boolean;
+  status?: BidStatus;
+}
+
+export interface CreateBidLineItemBody {
+  category?: string;
+  description?: string;
+  quantity?: string;
+  unitPrice?: string;
+  sortOrder?: number;
+}
+
+export interface UpdateBidLineItemBody {
+  category?: string;
+  description?: string;
+  quantity?: string;
+  unitPrice?: string;
+  sortOrder?: number;
+}
+
 export type ListTendersParams = {
   status?: TenderStatus;
   /**

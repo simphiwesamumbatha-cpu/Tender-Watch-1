@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, bidsTable, bidLineItemsTable, tendersTable } from "@workspace/db";
-import { eq, asc, inArray } from "drizzle-orm";
+import { eq, asc, inArray, and } from "drizzle-orm";
 import { z } from "zod/v4";
 
 const router: IRouter = Router();
@@ -172,7 +172,7 @@ router.patch("/bids/:id/items/:itemId", async (req, res) => {
     const [updated] = await db
       .update(bidLineItemsTable)
       .set(body)
-      .where(eq(bidLineItemsTable.id, req.params.itemId))
+      .where(and(eq(bidLineItemsTable.id, req.params.itemId), eq(bidLineItemsTable.bidId, req.params.id)))
       .returning();
     if (!updated) return res.status(404).json({ error: "Line item not found" });
     res.json(updated);
@@ -183,7 +183,10 @@ router.patch("/bids/:id/items/:itemId", async (req, res) => {
 
 router.delete("/bids/:id/items/:itemId", async (req, res) => {
   try {
-    const [deleted] = await db.delete(bidLineItemsTable).where(eq(bidLineItemsTable.id, req.params.itemId)).returning();
+    const [deleted] = await db
+      .delete(bidLineItemsTable)
+      .where(and(eq(bidLineItemsTable.id, req.params.itemId), eq(bidLineItemsTable.bidId, req.params.id)))
+      .returning();
     if (!deleted) return res.status(404).json({ error: "Line item not found" });
     res.status(204).send();
   } catch {

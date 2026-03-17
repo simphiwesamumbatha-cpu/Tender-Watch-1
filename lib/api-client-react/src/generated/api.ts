@@ -17,6 +17,11 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  BidDetail,
+  BidLineItem,
+  BidSummary,
+  CreateBidBody,
+  CreateBidLineItemBody,
   CreateKeywordSetBody,
   ExportTendersParams,
   HealthStatus,
@@ -25,6 +30,8 @@ import type {
   PollResult,
   Tender,
   TenderListResponse,
+  UpdateBidBody,
+  UpdateBidLineItemBody,
   UpdateKeywordSetBody,
   UpdateTenderStatusBody,
 } from "./api.schemas";
@@ -802,3 +809,662 @@ export function useExportTenders<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List all bids
+ */
+export const getListBidsUrl = () => {
+  return `/api/bids`;
+};
+
+export const listBids = async (
+  options?: RequestInit,
+): Promise<BidSummary[]> => {
+  return customFetch<BidSummary[]>(getListBidsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBidsQueryKey = () => {
+  return [`/api/bids`] as const;
+};
+
+export const getListBidsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBids>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listBids>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListBidsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listBids>>> = ({
+    signal,
+  }) => listBids({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBids>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListBidsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBids>>
+>;
+export type ListBidsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all bids
+ */
+
+export function useListBids<
+  TData = Awaited<ReturnType<typeof listBids>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listBids>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListBidsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new bid
+ */
+export const getCreateBidUrl = () => {
+  return `/api/bids`;
+};
+
+export const createBid = async (
+  createBidBody: CreateBidBody,
+  options?: RequestInit,
+): Promise<BidDetail> => {
+  return customFetch<BidDetail>(getCreateBidUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createBidBody),
+  });
+};
+
+export const getCreateBidMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBid>>,
+    TError,
+    { data: BodyType<CreateBidBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createBid>>,
+  TError,
+  { data: BodyType<CreateBidBody> },
+  TContext
+> => {
+  const mutationKey = ["createBid"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createBid>>,
+    { data: BodyType<CreateBidBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createBid(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateBidMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createBid>>
+>;
+export type CreateBidMutationBody = BodyType<CreateBidBody>;
+export type CreateBidMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new bid
+ */
+export const useCreateBid = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBid>>,
+    TError,
+    { data: BodyType<CreateBidBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createBid>>,
+  TError,
+  { data: BodyType<CreateBidBody> },
+  TContext
+> => {
+  return useMutation(getCreateBidMutationOptions(options));
+};
+
+/**
+ * @summary Get a bid with its line items
+ */
+export const getGetBidUrl = (id: string) => {
+  return `/api/bids/${id}`;
+};
+
+export const getBid = async (
+  id: string,
+  options?: RequestInit,
+): Promise<BidDetail> => {
+  return customFetch<BidDetail>(getGetBidUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBidQueryKey = (id: string) => {
+  return [`/api/bids/${id}`] as const;
+};
+
+export const getGetBidQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBid>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getBid>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBidQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBid>>> = ({
+    signal,
+  }) => getBid(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getBid>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetBidQueryResult = NonNullable<Awaited<ReturnType<typeof getBid>>>;
+export type GetBidQueryError = ErrorType<void>;
+
+/**
+ * @summary Get a bid with its line items
+ */
+
+export function useGetBid<
+  TData = Awaited<ReturnType<typeof getBid>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getBid>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetBidQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update a bid
+ */
+export const getUpdateBidUrl = (id: string) => {
+  return `/api/bids/${id}`;
+};
+
+export const updateBid = async (
+  id: string,
+  updateBidBody: UpdateBidBody,
+  options?: RequestInit,
+): Promise<BidDetail> => {
+  return customFetch<BidDetail>(getUpdateBidUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateBidBody),
+  });
+};
+
+export const getUpdateBidMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBid>>,
+    TError,
+    { id: string; data: BodyType<UpdateBidBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateBid>>,
+  TError,
+  { id: string; data: BodyType<UpdateBidBody> },
+  TContext
+> => {
+  const mutationKey = ["updateBid"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateBid>>,
+    { id: string; data: BodyType<UpdateBidBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateBid(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateBidMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateBid>>
+>;
+export type UpdateBidMutationBody = BodyType<UpdateBidBody>;
+export type UpdateBidMutationError = ErrorType<void>;
+
+/**
+ * @summary Update a bid
+ */
+export const useUpdateBid = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBid>>,
+    TError,
+    { id: string; data: BodyType<UpdateBidBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateBid>>,
+  TError,
+  { id: string; data: BodyType<UpdateBidBody> },
+  TContext
+> => {
+  return useMutation(getUpdateBidMutationOptions(options));
+};
+
+/**
+ * @summary Delete a bid and all its line items
+ */
+export const getDeleteBidUrl = (id: string) => {
+  return `/api/bids/${id}`;
+};
+
+export const deleteBid = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteBidUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteBidMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBid>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteBid>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteBid"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteBid>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteBid(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteBidMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteBid>>
+>;
+
+export type DeleteBidMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete a bid and all its line items
+ */
+export const useDeleteBid = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBid>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBid>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteBidMutationOptions(options));
+};
+
+/**
+ * @summary Add a line item to a bid
+ */
+export const getAddBidLineItemUrl = (id: string) => {
+  return `/api/bids/${id}/items`;
+};
+
+export const addBidLineItem = async (
+  id: string,
+  createBidLineItemBody: CreateBidLineItemBody,
+  options?: RequestInit,
+): Promise<BidLineItem> => {
+  return customFetch<BidLineItem>(getAddBidLineItemUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createBidLineItemBody),
+  });
+};
+
+export const getAddBidLineItemMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addBidLineItem>>,
+    TError,
+    { id: string; data: BodyType<CreateBidLineItemBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addBidLineItem>>,
+  TError,
+  { id: string; data: BodyType<CreateBidLineItemBody> },
+  TContext
+> => {
+  const mutationKey = ["addBidLineItem"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addBidLineItem>>,
+    { id: string; data: BodyType<CreateBidLineItemBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addBidLineItem(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddBidLineItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addBidLineItem>>
+>;
+export type AddBidLineItemMutationBody = BodyType<CreateBidLineItemBody>;
+export type AddBidLineItemMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add a line item to a bid
+ */
+export const useAddBidLineItem = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addBidLineItem>>,
+    TError,
+    { id: string; data: BodyType<CreateBidLineItemBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addBidLineItem>>,
+  TError,
+  { id: string; data: BodyType<CreateBidLineItemBody> },
+  TContext
+> => {
+  return useMutation(getAddBidLineItemMutationOptions(options));
+};
+
+/**
+ * @summary Update a line item (scoped to the parent bid)
+ */
+export const getUpdateBidLineItemUrl = (id: string, itemId: string) => {
+  return `/api/bids/${id}/items/${itemId}`;
+};
+
+export const updateBidLineItem = async (
+  id: string,
+  itemId: string,
+  updateBidLineItemBody: UpdateBidLineItemBody,
+  options?: RequestInit,
+): Promise<BidLineItem> => {
+  return customFetch<BidLineItem>(getUpdateBidLineItemUrl(id, itemId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateBidLineItemBody),
+  });
+};
+
+export const getUpdateBidLineItemMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBidLineItem>>,
+    TError,
+    { id: string; itemId: string; data: BodyType<UpdateBidLineItemBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateBidLineItem>>,
+  TError,
+  { id: string; itemId: string; data: BodyType<UpdateBidLineItemBody> },
+  TContext
+> => {
+  const mutationKey = ["updateBidLineItem"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateBidLineItem>>,
+    { id: string; itemId: string; data: BodyType<UpdateBidLineItemBody> }
+  > = (props) => {
+    const { id, itemId, data } = props ?? {};
+
+    return updateBidLineItem(id, itemId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateBidLineItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateBidLineItem>>
+>;
+export type UpdateBidLineItemMutationBody = BodyType<UpdateBidLineItemBody>;
+export type UpdateBidLineItemMutationError = ErrorType<void>;
+
+/**
+ * @summary Update a line item (scoped to the parent bid)
+ */
+export const useUpdateBidLineItem = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBidLineItem>>,
+    TError,
+    { id: string; itemId: string; data: BodyType<UpdateBidLineItemBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateBidLineItem>>,
+  TError,
+  { id: string; itemId: string; data: BodyType<UpdateBidLineItemBody> },
+  TContext
+> => {
+  return useMutation(getUpdateBidLineItemMutationOptions(options));
+};
+
+/**
+ * @summary Delete a line item (scoped to the parent bid)
+ */
+export const getDeleteBidLineItemUrl = (id: string, itemId: string) => {
+  return `/api/bids/${id}/items/${itemId}`;
+};
+
+export const deleteBidLineItem = async (
+  id: string,
+  itemId: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteBidLineItemUrl(id, itemId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteBidLineItemMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBidLineItem>>,
+    TError,
+    { id: string; itemId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteBidLineItem>>,
+  TError,
+  { id: string; itemId: string },
+  TContext
+> => {
+  const mutationKey = ["deleteBidLineItem"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteBidLineItem>>,
+    { id: string; itemId: string }
+  > = (props) => {
+    const { id, itemId } = props ?? {};
+
+    return deleteBidLineItem(id, itemId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteBidLineItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteBidLineItem>>
+>;
+
+export type DeleteBidLineItemMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete a line item (scoped to the parent bid)
+ */
+export const useDeleteBidLineItem = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBidLineItem>>,
+    TError,
+    { id: string; itemId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBidLineItem>>,
+  TError,
+  { id: string; itemId: string },
+  TContext
+> => {
+  return useMutation(getDeleteBidLineItemMutationOptions(options));
+};
